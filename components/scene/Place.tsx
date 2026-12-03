@@ -148,13 +148,18 @@ export default function Place({ place, rows, onEnter, className, style }: PlaceP
 
   // The accent drives the plaque border/glow token so the gate reads crimson
   // and the other three gold (no hardcoded hex — tokens only).
-  const accentColor =
-    meta.accent === "crimson"
-      ? "var(--color-crimson-400)"
+  // In day every card, the gate included, uses the warm gold highlight.
+  const isDay = theme === "day";
+  const crimson = meta.accent === "crimson" && !isDay;
+  const accentColor = crimson
+    ? "var(--color-crimson-400)"
+    : isDay
+      ? "var(--color-day-gold-border)"
       : "var(--color-candle-400)";
-  const accentGlow =
-    meta.accent === "crimson"
-      ? "var(--color-crimson-glow)"
+  const accentGlow = crimson
+    ? "var(--color-crimson-glow)"
+    : isDay
+      ? "var(--color-day-gold-glow)"
       : "var(--color-moon-glow-pale)";
 
   return (
@@ -220,7 +225,7 @@ export default function Place({ place, rows, onEnter, className, style }: PlaceP
       >
         <span
           data-testid={`estate-place-${place}-name`}
-          className="font-[family-name:var(--font-heading)] text-lg uppercase tracking-[2px]"
+          className="day-ink-title font-[family-name:var(--font-heading)] text-lg uppercase tracking-[2px]"
           style={{ color: "var(--color-scene-fg)" }}
         >
           {placeName}
@@ -234,7 +239,7 @@ export default function Place({ place, rows, onEnter, className, style }: PlaceP
         </span>
         <span
           data-testid={`estate-place-${place}-cta`}
-          className="font-[family-name:var(--font-heading)] text-xs uppercase tracking-[1.5px]"
+          className="day-ink-link font-[family-name:var(--font-heading)] text-xs uppercase tracking-[1.5px]"
           style={{ color: accentColor }}
         >
           {ctaText}

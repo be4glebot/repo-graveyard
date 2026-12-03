@@ -30,10 +30,13 @@ describe("landing page", () => {
     render(<Home />);
     const items = screen.getByTestId("how-it-works").querySelectorAll("li");
     expect(Array.from(items).map((li) => li.textContent?.trim())).toEqual([
-      "Visit a graveyard",
-      "Hold a séance",
+      "Look up a username",
+      "Meet each project",
       "Revive it in Kiro",
     ]);
+    expect(screen.getByTestId("how-it-works-lights").textContent).toBe(
+      "Inside, switch the lights off for the haunted version: séances, revivals and Kiro specs.",
+    );
     items.forEach((li) => {
       const img = li.querySelector("img");
       expect(img).not.toBeNull();
@@ -56,7 +59,7 @@ describe("landing page", () => {
 
   it("links the Estate button to /estate", () => {
     render(<Home />);
-    const link = screen.getByRole("link", { name: "Tour the Haunted Estate" });
+    const link = screen.getByRole("link", { name: "Tour the Estate" });
     expect(link.getAttribute("href")).toBe("/estate");
   });
 
@@ -71,7 +74,7 @@ describe("landing page", () => {
     );
     await user.tab();
     expect(document.activeElement).toBe(
-      screen.getByRole("link", { name: "Tour the Haunted Estate" }),
+      screen.getByRole("link", { name: "Tour the Estate" }),
     );
     await user.tab();
     expect(document.activeElement).toBe(screen.getByRole("link", { name: "GitHub" }));
@@ -86,17 +89,17 @@ describe("landing page", () => {
     );
     expect(prioritized).toHaveLength(1);
     expect(
-      prioritized[0].closest('[data-testid="shell-backdrop"]'),
+      prioritized[0].closest('[data-testid="landing-backdrop"]'),
     ).not.toBeNull();
   });
 
   it("keeps h1, tagline and form when the backdrop image errors", () => {
     const { container } = render(<Home />);
     const img = screen
-      .getByTestId("shell-backdrop")
+      .getByTestId("landing-backdrop")
       .querySelector("img") as HTMLImageElement;
     fireEvent.error(img);
-    expect(screen.getByTestId("shell-backdrop").querySelector("img")).toBeNull();
+    expect(screen.getByTestId("landing-backdrop").querySelector("img")).toBeNull();
     expect(container.querySelectorAll("h1")).toHaveLength(1);
     expect(
       screen.getByText("Every abandoned repo leaves something behind."),

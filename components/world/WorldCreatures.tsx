@@ -156,7 +156,8 @@ export function WorldCreatures({
               // Day shows creatures as painted: no depth dimming.
               const filters = theme === "day" ? [] : [`brightness(${slot.brightness})`];
               // Rim glow rides on the existing wrapper filter (no new SVG filter).
-              if (isGhost) filters.push(rimFor(place, row).filter);
+              // Day sprites render unfiltered, so no rim glow in day.
+              if (isGhost && theme !== "day") filters.push(rimFor(place, row).filter);
               const style: CSSProperties = {
                 left: viewportW > 0 ? `${(slot.cx / viewportW) * 100}%` : `${slot.cx}px`,
                 top: `${slot.cy}px`,

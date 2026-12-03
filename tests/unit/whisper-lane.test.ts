@@ -6,7 +6,8 @@ import {
 } from "@/lib/estate-view";
 
 const WIDTHS = [768, 800, 1024, 1280, 1440];
-const HEIGHTS = [700, 750, 800, 900, 1000];
+// Board heights: the Hub board never goes below HUB_MIN_BOARD_H_PX.
+const HEIGHTS = [780, 800, 900, 1000];
 
 describe("whisperLane", () => {
   for (const w of WIDTHS) {
@@ -20,6 +21,17 @@ describe("whisperLane", () => {
         }
         expect(rectsIntersect(lane, header)).toBe(false);
         expect(rectsIntersect(lane, legend)).toBe(false);
+      });
+    }
+  }
+
+  for (const w of WIDTHS) {
+    for (const h of [...HEIGHTS, 1200]) {
+      it(`keeps every place card at or below the header at ${w}x${h}`, () => {
+        const { placeCards, header } = estateChromeRects(w, h);
+        for (const card of placeCards) {
+          expect(card.top).toBeGreaterThanOrEqual(header.bottom);
+        }
       });
     }
   }

@@ -126,7 +126,13 @@ describe("day palette for worlds without day art", () => {
     renderMap("day", allRows());
     expect(q('[data-testid="day-palette"]').length).toBeGreaterThan(0);
     expect(q('[data-testid="backdrop-night-gradient"]')).toHaveLength(0);
-    expect(q('[data-testid="backdrop-bg-far"]')).toHaveLength(0);
+    // Task 16.4: the hub now loads the day bg-far plate through themeArt over
+    // the palette (it was removed entirely before). It must be the day file.
+    const bgFar = Array.from(q('[data-testid="backdrop-bg-far"] img')).map((i) =>
+      decodeURIComponent(i.getAttribute("src") ?? ""),
+    );
+    expect(bgFar).toHaveLength(1);
+    expect(bgFar[0]).toContain("/art/day/bg-far.webp");
     expect(nightPlates()).toEqual([]);
     expect(brightnessFilters()).toEqual([]);
   });

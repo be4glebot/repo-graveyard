@@ -1655,9 +1655,11 @@ export const PLACE_CARD_H_PX = 140 + 12 + 116;
 /**
  * Minimum Hub board height (px) on desktop. Below this viewport height the map
  * keeps this height and the page scrolls. Mirrored by the static Tailwind class
- * `md:[@media(max-height:699px)]:min-h-[700px]` in `EstateMap` (keep in sync).
+ * `md:[@media(max-height:779px)]:min-h-[780px]` in `EstateMap` (keep in sync).
+ * 780 is the shortest board where the header-clamped sky card, the whisper
+ * lane and the gate card stack without touching.
  */
-export const HUB_MIN_BOARD_H_PX = 700;
+export const HUB_MIN_BOARD_H_PX = 780;
 
 /**
  * Hub footer width limits (CSS `calc()` strings, percent of the footer width) that
@@ -1676,6 +1678,23 @@ export function hubFooterLimits(margin = 16): { noticeMaxWidth: string; legendMa
 
 /** Header band height (px): `--site-header-h` (7rem) in `app/globals.css`. */
 export const HEADER_H_PX = 112;
+
+/** Clear gap (px) between the header band and the top of any place card. */
+export const HEADER_GAP_PX = 8;
+
+/** Lowest-allowed top (px) of a place card: just under the header band. */
+export const PLACE_TOP_SAFE_PX = HEADER_H_PX + HEADER_GAP_PX;
+
+/**
+ * Top edge (px) of a place card on a board `h` px tall: the card centred on
+ * `PLACE_CENTERS`, but never above `PLACE_TOP_SAFE_PX` so the creatures sit
+ * below the header controls. Mirrored in `EstateMap` by
+ * `max(calc(<y>% - half card), calc(var(--site-header-h) + gap))`.
+ */
+export function placeCardTopPx(place: PlaceId, h: number): number {
+  const board = Math.max(0, finiteOrZero(h));
+  return Math.max(PLACE_CENTERS[place].y * board - PLACE_CARD_H_PX / 2, PLACE_TOP_SAFE_PX);
+}
 
 /** Footer legend: tallest wrapped height (px) incl. footer padding. */
 export const LEGEND_H_PX = 80;
@@ -1696,6 +1715,18 @@ export const WHISPER_H_PX = 56;
  * 600px up.
  */
 export const WHISPER_TOP_PCT = 44;
+
+/**
+ * Whisper lane top (px): `WHISPER_TOP_PCT` of the board, pushed down when the
+ * sky card is held under the header so the lane starts below the sky card.
+ */
+export function whisperTopPx(h: number): number {
+  const board = Math.max(0, finiteOrZero(h));
+  return Math.max(
+    (WHISPER_TOP_PCT / 100) * board,
+    placeCardTopPx("sky", board) + PLACE_CARD_H_PX + WHISPER_GAP_PX,
+  );
+}
 
 /** Whisper lane horizontal centre, as a percentage of the map width: midway
  *  between the ground (0.20) and crypt (0.78) card centres. */
@@ -1718,11 +1749,12 @@ export function estateChromeRects(
   const h = Math.max(0, finiteOrZero(vh));
   const placeCards = PLACE_ORDER.map((id): ChromeRect => {
     const c = PLACE_CENTERS[id];
+    const top = placeCardTopPx(id, h);
     return {
       left: c.x * w - PLACE_CARD_W_PX / 2,
       right: c.x * w + PLACE_CARD_W_PX / 2,
-      top: c.y * h - PLACE_CARD_H_PX / 2,
-      bottom: c.y * h + PLACE_CARD_H_PX / 2,
+      top,
+      bottom: top + PLACE_CARD_H_PX,
     };
   });
   const legendW = Math.min(LEGEND_MAX_W_PX, Math.max(0, w - 32));
@@ -1748,7 +1780,7 @@ export function whisperLane(vw: number, vh: number): ChromeRect {
   const h = Math.max(0, finiteOrZero(vh));
   const width = Math.max(0, 0.58 * w - (PLACE_CARD_W_PX + 32));
   const centre = (WHISPER_CENTER_PCT / 100) * w;
-  const top = (WHISPER_TOP_PCT / 100) * h;
+  const top = whisperTopPx(h);
   return {
     left: centre - width / 2,
     right: centre + width / 2,

@@ -3,6 +3,7 @@
  *
  * Requirements: 5.3, 5.5, 5.6, 5.7, 9.4
  */
+import { useEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 
@@ -11,6 +12,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 import Header from "@/components/ui/Header";
+import { ThemeProvider, useTheme } from "@/components/scene/ThemeProvider";
 import type { GraveyardRow } from "@/lib/graveyard-view";
 
 const COMPACT_QUERY = "(max-width: 767px)";
@@ -127,5 +129,55 @@ describe("View as list dialog", () => {
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
     expect(dialog()).toBeNull();
     expect(document.activeElement).toBe(opener);
+  });
+});
+
+describe("View as list dialog in day (16.5)", () => {
+  function DaySetter() {
+    const { setTheme } = useTheme();
+    useEffect(() => {
+      setTheme("day");
+    }, [setTheme]);
+    return null;
+  }
+
+  function renderDayHeader() {
+    return render(
+      <ThemeProvider>
+        <DaySetter />
+        <Header
+          rows={ROWS}
+          username="octocat"
+          lightsOn={true}
+          onLightsOnChange={() => {}}
+          soundOn={false}
+          onSoundChange={() => {}}
+        />
+      </ThemeProvider>,
+    );
+  }
+
+  it("opens, uses day copy and is read-only with GitHub links only", () => {
+    renderDayHeader();
+    fireEvent.click(screen.getByTestId("view-list-button"));
+    const d = screen.getByRole("dialog");
+    expect(within(d).getByRole("table")).toBeTruthy();
+    expect(within(d).getByText("Where it lives")).toBeTruthy();
+    expect(within(d).getByText("The Open Sky")).toBeTruthy();
+    expect(within(d).queryByText("Place")).toBeNull();
+
+    // Rows are plain GitHub links; no controls beyond Close.
+    const buttons = within(d).getAllByRole("button");
+    expect(buttons.map((b) => b.textContent?.trim())).toEqual(["Close"]);
+    const link = within(d).getByRole("link", { name: "drifting" });
+    expect(link.getAttribute("href")).toBe("https://github.com/octocat/drifting");
+
+    // No ritual / revive / seal / séance / Kiro / badge controls.
+    expect(
+      within(d).queryByText(/revive|seal|séance|seance|kiro|badge|mark finished/i),
+    ).toBeNull();
+    // Night detail panel is not opened by clicking a row link.
+    fireEvent.click(link);
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
   });
 });

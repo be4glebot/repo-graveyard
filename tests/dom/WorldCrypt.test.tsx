@@ -66,7 +66,11 @@ function chamberSizes(): number[] {
 function tokens(): Map<string, string> {
   const css = readFileSync(join(process.cwd(), "app", "globals.css"), "utf8");
   const out = new Map<string, string>();
-  for (const m of css.matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/g)) out.set(m[1], m[2].trim());
+  // First definition wins: the root (night) @theme value, not a later
+  // `[data-theme="day"]` override of the same token.
+  for (const m of css.matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/g)) {
+    if (!out.has(m[1])) out.set(m[1], m[2].trim());
+  }
   return out;
 }
 

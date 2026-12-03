@@ -245,19 +245,22 @@ export default function CryptArt({
               } as CSSProperties
             }
           >
-            {isDay ? (
-              <DayPalette variant="meadow" />
-            ) : (
+            {/* Day: the palette is the always-present fallback; the day plate
+                (through themeArt) paints over it and hides itself on error. */}
+            {isDay ? <DayPalette variant="meadow" /> : null}
             <CropLayer
+              key={theme}
               data-testid="crypt-crop"
               data-place="crypt"
               plate={spec.plate}
+              theme={theme}
+              backdrop={!isDay}
               element={element}
               focal={spec.focal}
               anchor={spec.anchor}
               flip={spec.flip}
               offset={spec.offset}
-              filter={spec.filter}
+              filter={isDay ? "none" : spec.filter}
               className="pointer-events-none absolute overflow-clip"
               style={{
                 left: -bleed.x,
@@ -266,7 +269,6 @@ export default function CryptArt({
                 height: element.h,
               }}
             />
-            )}
             {tint && !isDay ? (
               <div
                 data-testid="crypt-tint"

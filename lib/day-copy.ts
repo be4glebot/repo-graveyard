@@ -105,6 +105,16 @@ export const DAY_COPY = {
     night: "The door stays shut. A chain will bind it when a project is let go.",
     day: "A keepsake will be placed here when a project is set aside.",
   },
+
+  // Map whispers. `{repo}` is replaced with the repo name.
+  "whisper.zombie": {
+    night: "{repo} is still waiting for you…",
+    day: "{repo} would love a visit…",
+  },
+  "whisper.turning": {
+    night: "{repo} grows cold…",
+    day: "{repo} misses you…",
+  },
 } as const satisfies Record<string, DayCopyEntry>;
 
 export type DayCopyKey = keyof typeof DAY_COPY;
@@ -112,6 +122,51 @@ export type DayCopyKey = keyof typeof DAY_COPY;
 /** Every entry as `[key, { night, day }]`, for tests that iterate the table. */
 export const DAY_COPY_ENTRIES: ReadonlyArray<readonly [DayCopyKey, DayCopyEntry]> =
   (Object.keys(DAY_COPY) as DayCopyKey[]).map((k) => [k, DAY_COPY[k]] as const);
+
+/**
+ * Strings for the day info card (day only; the card never renders at night).
+ * Kept apart from `DAY_COPY` because there is no night wording to preserve.
+ * Every value passes the banned-words rule except `hint`, the one documented
+ * exception: it points to the séance, which only exists at night.
+ */
+export const DAY_CARD_COPY = {
+  openOnGitHub: "Open on GitHub",
+  close: "Close",
+  hint: "Turn the lights off to hold a séance.",
+  tendedToday: "last tended today",
+  tendedYesterday: "last tended yesterday",
+  tendedDays: "last tended {n} days ago",
+  tendedMonth: "last tended 1 month ago",
+  tendedMonths: "last tended {n} months ago",
+  tendedYear: "last tended 1 year ago",
+  tendedYears: "last tended {n} years ago",
+  starOne: "{n} star",
+  starMany: "{n} stars",
+} as const;
+
+/** Friendly "last tended" wording from whole days quiet. Pure; no clock. */
+export function lastTendedPhrase(daysQuiet: number): string {
+  const d = Number.isFinite(daysQuiet) ? Math.max(0, Math.floor(daysQuiet)) : 0;
+  const c = DAY_CARD_COPY;
+  if (d < 1) return c.tendedToday;
+  if (d === 1) return c.tendedYesterday;
+  if (d < 30) return c.tendedDays.replace("{n}", String(d));
+  if (d < 365) {
+    const m = Math.floor(d / 30);
+    return m === 1 ? c.tendedMonth : c.tendedMonths.replace("{n}", String(m));
+  }
+  const y = Math.floor(d / 365);
+  return y === 1 ? c.tendedYear : c.tendedYears.replace("{n}", String(y));
+}
+
+/** Star count wording. */
+export function starsPhrase(count: number): string {
+  const n = Number.isFinite(count) ? Math.max(0, Math.floor(count)) : 0;
+  return (n === 1 ? DAY_CARD_COPY.starOne : DAY_CARD_COPY.starMany).replace(
+    "{n}",
+    String(n),
+  );
+}
 
 /** Look up a string for a theme. Night returns the original night string. */
 export function dayCopy(theme: Theme, key: DayCopyKey): string {

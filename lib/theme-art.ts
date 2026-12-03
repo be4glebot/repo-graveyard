@@ -5,8 +5,17 @@
 
 export type Theme = "night" | "day";
 
-/** Night asset path -> day asset path. Only files that exist in public/art/day/. */
+/**
+ * Night asset path -> day asset path. The four background plates and the sun
+ * may not exist under public/art/day/ yet ("pending art", see
+ * tests/unit/theme-art.test.ts). Components must fall back to the day palette
+ * when a day file fails to load.
+ */
 export const DAY_ART: Readonly<Record<string, string>> = {
+  "/art/bg-far.webp": "/art/day/bg-far.webp",
+  "/art/place-sky.webp": "/art/day/place-sky.webp",
+  "/art/place-gate.webp": "/art/day/place-gate.webp",
+  "/art/place-crypt.webp": "/art/day/place-crypt.webp",
   "/art/place-ground.webp": "/art/day/place-ground.webp",
   "/art/mg-fence.webp": "/art/day/mg-fence.webp",
   "/art/mg-fence-tile.webp": "/art/day/mg-fence-tile.webp",

@@ -43,10 +43,10 @@ describe("Footer on the Hub", () => {
 });
 
 describe("short viewports", () => {
-  it("the Hub board keeps a minimum height under 700px tall (class mirrors the constant)", () => {
-    expect(HUB_MIN_BOARD_H_PX).toBe(700);
+  it("the Hub board keeps a minimum height under 780px tall (class mirrors the constant)", () => {
+    expect(HUB_MIN_BOARD_H_PX).toBe(780);
     expect(read("components/scene/EstateMap.tsx")).toContain(
-      `md:[@media(max-height:699px)]:min-h-[${HUB_MIN_BOARD_H_PX}px]`,
+      `md:[@media(max-height:${HUB_MIN_BOARD_H_PX - 1}px)]:min-h-[${HUB_MIN_BOARD_H_PX}px]`,
     );
   });
 

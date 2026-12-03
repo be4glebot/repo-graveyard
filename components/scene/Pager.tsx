@@ -47,6 +47,13 @@ const PAGER_BUTTON = [
   "disabled:cursor-not-allowed disabled:opacity-40",
 ].join(" ");
 
+/** Day: a disabled control keeps readable ink (about 5:1 on cream) instead of looking pale. */
+const PAGER_BUTTON_DAY = [
+  "fixture-rail pointer-events-auto px-4 py-2 font-heading text-xs uppercase tracking-[1.5px] transition-colors",
+  "enabled:cursor-pointer enabled:hover:border-candle-400",
+  "disabled:cursor-not-allowed disabled:opacity-70",
+].join(" ");
+
 export default function Pager({
   plotIndex,
   plotCount,
@@ -75,7 +82,7 @@ export default function Pager({
         title={dayCopy(theme, "pager.nearer.title")}
         disabled={atFirst}
         onClick={() => onPlotChange(index - 1)}
-        className={PAGER_BUTTON}
+        className={theme === "day" ? PAGER_BUTTON_DAY : PAGER_BUTTON}
       >
         {dayCopy(theme, "pager.nearer")}
       </button>
@@ -94,7 +101,7 @@ export default function Pager({
         title={dayCopy(theme, "pager.deeper.title")}
         disabled={atLast}
         onClick={() => onPlotChange(index + 1)}
-        className={PAGER_BUTTON}
+        className={theme === "day" ? PAGER_BUTTON_DAY : PAGER_BUTTON}
       >
         {dayCopy(theme, "pager.deeper")}
       </button>

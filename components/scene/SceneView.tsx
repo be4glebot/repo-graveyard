@@ -85,10 +85,14 @@ import {
 import EstateMap from "@/components/scene/EstateMap";
 import Footer from "@/components/scene/Footer";
 import { useTheme } from "@/components/scene/ThemeProvider";
+import ThemeTransition, {
+  useThemeTransition,
+} from "@/components/scene/ThemeTransition";
 import PlaceView, { type RevealRequest } from "@/components/scene/PlaceView";
 import { TravelRunner } from "@/components/scene/TravelTransition";
 import HoverCardLayer from "@/components/detail/HoverCardLayer";
 import DetailPanel from "@/components/detail/DetailPanel";
+import DayInfoCard from "@/components/detail/DayInfoCard";
 import { useRepoDeepLink } from "@/components/detail/useRepoDeepLink";
 import {
   HoverCardProvider,
@@ -108,7 +112,11 @@ import {
   resolveInitialView,
 } from "@/lib/estate-view";
 import { buildRows, type GraveyardRow } from "@/lib/graveyard-view";
-import type { Override, RepoFacts } from "@/lib/lifecycle";
+import {
+  daysQuiet as daysQuietOf,
+  type Override,
+  type RepoFacts,
+} from "@/lib/lifecycle";
 import { readOverrides, type OverrideMap } from "@/lib/overrides";
 import { buildRepoRows } from "@/lib/repoRow";
 import {
@@ -519,10 +527,21 @@ export default function SceneView({
   // Lights on === the day theme (shared via ThemeProvider).
   const { theme, setTheme } = useTheme();
   const lightsOn = theme === "day";
+  // The toggle plays the cutscene (which commits the theme underneath); it is
+  // never mounted-on-arrival, so the scene opening in day does not animate.
+  const themeTransition = useThemeTransition({ theme, setTheme, reducedMotion });
+  const { request: requestTheme } = themeTransition;
   const onLightsOnChange = useCallback(
-    (on: boolean): void => setTheme(on ? "day" : "night"),
-    [setTheme],
+    (on: boolean): void => requestTheme(on ? "day" : "night"),
+    [requestTheme],
   );
+  // A card opened in day must not turn into the night panel when the lights go
+  // off: close it on the switch to night (adjust-state-during-render).
+  const [prevTheme, setPrevTheme] = useState(theme);
+  if (prevTheme !== theme) {
+    setPrevTheme(theme);
+    if (theme === "night" && panelOpen) setPanelOpen(false);
+  }
   // Display-only; flipping it loads/plays no audio (Req 13.1/13.2/13.3).
   const [soundOn, setSoundOn] = useState<boolean>(false);
 
@@ -535,7 +554,7 @@ export default function SceneView({
   // Precompute the ordered whisper strings once from the injected clock so the
   // map (and the `Whisper` it renders) stays clock-free; empty when nothing
   // qualifies. Whispers are a map-only, estate-wide effect.
-  const whispers = composeWhispers(rows, repos, renderedAt);
+  const whispers = composeWhispers(rows, repos, renderedAt, theme);
 
   // --- Plot-index clamp (Req 8.3) ------------------------------------------
   // While viewing a place, the current plot must be a valid index into that
@@ -639,7 +658,7 @@ export default function SceneView({
   return (
     <HoverCardProvider>
     <SceneHoverBridge
-      suppressed={panelOpen || travel !== null}
+      suppressed={(panelOpen && !lightsOn) || travel !== null}
       actionsRef={hoverActionsRef}
     />
     <div
@@ -663,6 +682,7 @@ export default function SceneView({
           mode={mode}
           lightsOn={lightsOn}
           onLightsOnChange={onLightsOnChange}
+          lightsDisabled={themeTransition.transitioning}
           soundOn={soundOn}
           onSoundChange={setSoundOn}
         />
@@ -696,6 +716,13 @@ export default function SceneView({
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-40">
         <Footer mode={mode} hub={view === "map"} />
       </div>
+
+      <ThemeTransition
+        plan={themeTransition.plan}
+        stage={themeTransition.stage}
+        reducedMotion={reducedMotion}
+        onSkip={themeTransition.skip}
+      />
     </div>
     <HoverCardLayer
       rowsByName={repoRowsByName}
@@ -704,7 +731,21 @@ export default function SceneView({
       renderedAt={renderedAt}
       isFixture={mode === "estate"}
     />
-    {panelRow && panelClassification && panelFacts && (
+    {/* Day is a read-only viewer: the full DetailPanel (séance, Kiro export,
+        badges, revive/seal/ritual/override controls) is night-only. Selection
+        plumbing (`selected`, `panelOpen`, deep link) stays intact. In day a
+        simple info card opens instead. */}
+    {lightsOn && panelRow && (
+      <DayInfoCard
+        row={panelRow}
+        owner={username ?? ""}
+        daysQuiet={daysQuietOf(panelRow, renderedAt)}
+        onClose={handleClosePanel}
+        sceneRootId="scene-root"
+        getFallbackFocus={getFallbackFocus}
+      />
+    )}
+    {!lightsOn && panelRow && panelClassification && panelFacts && (
       <DetailPanel
         row={panelRow}
         owner={username ?? ""}

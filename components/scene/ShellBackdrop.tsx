@@ -38,17 +38,18 @@ export default function ShellBackdrop({
   image = "place-gate",
   priority = false,
 }: ShellBackdropProps) {
-  const [failed, setFailed] = useState(false);
+  // Keyed by src so a night failure never hides the day plate (and vice versa).
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const { theme } = useTheme();
-  // Unmapped art (the gate plate) falls back to night inside themeArt.
+  // Unmapped art falls back to night inside themeArt.
   const src = themeArt(theme, `/art/${image}.webp`);
+  const failed = failedSrc === src;
   const isDayArt = src !== themeArt("night", `/art/${image}.webp`);
   const filter = isDayArt
     ? themeFilter(theme, `brightness(${BRIGHTNESS[image]})`, "--art-filter-ground")
     : `brightness(${BRIGHTNESS[image]})`;
 
-  // Day with no painted day plate (the gate): draw the day palette instead of
-  // night art.
+  // Day with no painted day plate: draw the day palette instead of night art.
   if (theme === "day" && !isDayArt) {
     return (
       <div
@@ -69,11 +70,17 @@ export default function ShellBackdrop({
       data-image={image}
       className="pointer-events-none absolute inset-0 overflow-hidden"
     >
-      <div
-        data-testid="shell-backdrop-fallback"
-        className="absolute inset-0"
-        style={{ backgroundColor: "var(--color-night-sky)" }}
-      />
+      {/* Day: the palette is the fallback while the plate loads or if the day
+          file is missing. Night keeps its solid fill. */}
+      {theme === "day" ? (
+        <DayPalette variant="full" />
+      ) : (
+        <div
+          data-testid="shell-backdrop-fallback"
+          className="absolute inset-0"
+          style={{ backgroundColor: "var(--color-night-sky)" }}
+        />
+      )}
       {!failed && (
         <Image
           src={src}
@@ -85,7 +92,7 @@ export default function ShellBackdrop({
           sizes="100vw"
           className="absolute inset-0 h-full w-full select-none object-cover"
           style={{ filter }}
-          onError={() => setFailed(true)}
+          onError={() => setFailedSrc(src)}
         />
       )}
     </div>

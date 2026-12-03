@@ -26,6 +26,7 @@
 import Image from "next/image";
 import {
   useCallback,
+  useState,
   type CSSProperties,
   type KeyboardEvent,
   type ReactNode,
@@ -33,6 +34,7 @@ import {
 
 import { useTheme } from "@/components/scene/ThemeProvider";
 import { type GraveyardRow } from "@/lib/graveyard-view";
+import { DAY_SPRITE_OPACITY, daySprite } from "@/lib/day-sprites";
 import { themeArt } from "@/lib/theme-art";
 import { type LifecycleState } from "@/lib/lifecycle";
 import {
@@ -138,6 +140,8 @@ export default function Creature({
   mirror,
 }: CreatureProps) {
   const { theme } = useTheme();
+  // A day sprite file that failed to load; fall back to the night art.
+  const [failedSprite, setFailedSprite] = useState<string | null>(null);
   const basename = creatureImage(row.state, row.decayLevel);
   const accessibleName = creatureAccessibleName(row);
   // Deterministic, name-stable stagger in seconds (Req 6.8).
@@ -166,24 +170,32 @@ export default function Creature({
   // as the small markers the canvas calls for (tombstones/coffins smallest).
   const artSize =
     size ?? (decorative ? decorativeArtSize(row.state) : CREATURE_ART_SIZE);
+  const sprite = theme === "day" ? daySprite(row.state) : null;
+  const useSprite = sprite !== null && failedSprite !== sprite;
+  const src = useSprite ? sprite : themeArt(theme, `/art/${basename}.webp`);
+  // Day sprites carry no decay: no decay motion class, no decay filter
+  // layers, fixed opacity. Night is unchanged.
   const inner = (
     <span
-      className={animationClassName}
+      className={useSprite ? undefined : animationClassName}
+      data-day-sprite={useSprite ? "true" : undefined}
       style={{
         animationDelay: `${delaySeconds}s`,
+        ...(useSprite ? { opacity: DAY_SPRITE_OPACITY } : null),
         ...(mirror ? { transform: "scaleX(-1)" } : null),
       }}
     >
       <Image
-        src={themeArt(theme, `/art/${basename}.webp`)}
+        src={src}
         alt=""
         aria-hidden
         width={artSize}
         height={artSize}
         draggable={false}
         className="pointer-events-none select-none"
+        onError={useSprite ? () => setFailedSprite(sprite) : undefined}
       />
-      {children}
+      {useSprite ? null : children}
     </span>
   );
 

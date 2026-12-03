@@ -39,7 +39,7 @@ const PlaceHeading = forwardRef<HTMLDivElement, PlaceHeadingProps>(
         tabIndex={-1}
         data-testid="place-heading"
         className={[
-          "text-center outline-none",
+          "day-chrome-plate day-place-heading text-center outline-none",
           "focus-visible:ring-2 focus-visible:ring-candle-400",
         ].join(" ")}
       >

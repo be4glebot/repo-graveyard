@@ -72,6 +72,8 @@ export interface HeaderProps {
   /** Lights-on toggle state and handler (wired to real behavior). */
   lightsOn: boolean;
   onLightsOnChange: (next: boolean) => void;
+  /** True while the Lights cutscene plays; the toggle is disabled. */
+  lightsDisabled?: boolean;
 
   /** Sound toggle state and handler (state-only; sound is deferred). */
   soundOn: boolean;
@@ -85,6 +87,7 @@ export default function Header({
   mode = "live",
   lightsOn,
   onLightsOnChange,
+  lightsDisabled = false,
   soundOn,
   onSoundChange,
 }: HeaderProps) {
@@ -93,7 +96,8 @@ export default function Header({
   const [error, setError] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [badgeOpen, setBadgeOpen] = useState(false);
-  const badgeAvailable = mode !== "estate" && username !== "";
+  // Day is a read-only viewer: no badge button, menu item or dialog.
+  const badgeAvailable = mode !== "estate" && username !== "" && !lightsOn;
   const badgeButtonRef = useRef<HTMLButtonElement>(null);
   const badgeMenuItemRef = useRef<HTMLButtonElement>(null);
   const badgeOpenerRef = useRef<HTMLElement | null>(null);
@@ -236,7 +240,7 @@ export default function Header({
               Repo Graveyard
             </h1>
             {mode === "estate" ? (
-              <span className="shrink-0 whitespace-nowrap rounded-full border border-crimson-400 px-2 py-0.5 font-ui text-xs uppercase tracking-wide text-crimson-200">
+              <span className="day-chrome-btn shrink-0 whitespace-nowrap rounded-full border border-crimson-400 px-2 py-0.5 font-ui text-xs uppercase tracking-wide text-crimson-200">
                 Haunted Estate
               </span>
             ) : null}
@@ -314,7 +318,7 @@ export default function Header({
             <button
               type="submit"
               className={
-                "rounded-md border border-candle-400 px-3 py-2 font-ui text-sm text-scene-fg " +
+                "day-chrome-btn rounded-md border border-candle-400 px-3 py-2 font-ui text-sm text-scene-fg " +
                 "transition-colors hover:bg-candle-400/20 " +
                 "focus:outline-none focus-visible:ring-2 focus-visible:ring-candle-400 " +
                 "focus-visible:ring-offset-2 focus-visible:ring-offset-night-sky"
@@ -328,6 +332,7 @@ export default function Header({
             label="Lights on"
             pressed={lightsOn}
             onChange={onLightsOnChange}
+            disabled={lightsDisabled}
             hint="Lights on shows the same world in daylight. Lights off brings the night back."
           />
           <Toggle
@@ -407,7 +412,7 @@ export default function Header({
           username={username}
         />
       ) : null}
-      {badgeOpen ? (
+      {badgeOpen && !lightsOn ? (
         <GetBadgeDialog
           owner={username}
           openerRef={badgeOpenerRef}

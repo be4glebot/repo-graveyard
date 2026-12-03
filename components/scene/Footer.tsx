@@ -93,7 +93,7 @@ export default function Footer({ mode = "live", hub = false }: FooterProps) {
         <p
           data-testid="scene-footer-plaque"
           className={[
-            "day-chrome-plate font-[family-name:var(--font-narrative)] italic text-sm",
+            "day-chrome-plate day-ink-title font-[family-name:var(--font-narrative)] italic text-sm",
             hub ? "md:max-w-[var(--hub-notice-max)]" : "",
           ].join(" ")}
           style={{
@@ -152,7 +152,7 @@ export function SceneLegend({ testId, className }: SceneLegendProps) {
             className="flex flex-col gap-0.5"
           >
             <span
-              className="font-[family-name:var(--font-heading)] uppercase tracking-[1.5px]"
+              className="day-ink-title font-[family-name:var(--font-heading)] uppercase tracking-[1.5px]"
               style={{ color: "var(--color-candle-tan)" }}
             >
               {dayCopy(theme, placeNameKey(placeId))}

@@ -312,6 +312,189 @@ Execution rules for every task:
     - Ensure all tests pass, ask the user if questions arise.
     - _Requirements: 10.3, 10.4, 10.5_
 
+- [x] 15. Day-mode visual fixes from the browser check
+  - [x] 15.1 Day ink for place card titles, links and legend headings
+    - In day, place card titles and links ("Look up ->", "Stroll the garden ->", "Visit the vault ->", from the `cta` keys in `lib/day-copy.ts`, rendered in `components/scene/Place.tsx`) and the legend headings (`components/scene/Footer.tsx`) use a dark day ink token (for example `--color-day-ink`) instead of pale gold. Add an underline on hover and on `focus-visible`.
+    - Add the tokens and CSS to the day block above the séance block in `app/globals.css`. No hex colors in components.
+    - Create `tests/dom/DayContrastRendered.test.tsx`. Render these actual elements in day, resolve their computed text colour and the effective background through ancestors, and resolve CSS custom properties by reading the day token values from `app/globals.css` (jsdom does not load it). Assert `contrastRatio` from `lib/contrast.ts` is at least 4.5 for each.
+    - Run `npx vitest --run tests/dom/DayContrastRendered.test.tsx`.
+    - _Requirements: 2.5, 7.1_
+
+  - [x] 15.2 Garden Gate card highlight
+    - Find the gate card's pink-red highlight with `grep_search` (crimson, pink, red) in `components/scene/Place.tsx` and `app/globals.css`. In day, change it to the same warm gold highlight the other place cards use. Night stays unchanged.
+    - Add an assertion to `tests/dom/DayContrastRendered.test.tsx` or `tests/dom/DayChrome.test.tsx` that no day place card uses a crimson or red token.
+    - Run the test file you changed with `npx vitest --run`.
+    - _Requirements: 2.5_
+
+  - [x] 15.3 Day whispers
+    - Find the whisper "{repo} grows cold..." with `grep_search` for "grows cold". Add day variants in `lib/day-copy.ts` (for example "{repo} misses you" and "{repo} would love a visit"). Keep the existing decay-level and variant structure so deterministic selection still works, keep night strings unchanged, and wire the day variants through the theme.
+    - Add `cold` to the banned-word regex in `tests/unit/day-copy.test.ts` and make sure every day string passes.
+    - Run `npx vitest --run tests/unit/day-copy.test.ts` and the whisper-related tests (find them with `grep_search`).
+    - _Requirements: 7.2, 7.3_
+
+  - [x] 15.4 Header versus map top creatures
+    - The header controls overlap the three creatures at the top of the estate map (check night too). Find the layout in `components/scene/EstateMap.tsx` and the estate-view or layout constants, and keep the top creatures below the header at 1440x800 and at smaller widths, changing the night composition no more than needed.
+    - Add a layout test using the pure positions from the layout function (if one exists) that asserts creature top is at least the header height token. Run the affected tests.
+    - _Requirements: 2.6, 9.1_
+
+  - [x] 15.5 Checkpoint
+    - Run the affected tests, then `npx vitest --run`, `npx tsc --noEmit` and `npm run lint`. Fix failures in files this spec touched; report failures from code outside this spec instead of changing them.
+    - If `docs/design-review/tools/day-check.mjs` works, re-run it at 1440x800 for `/estate` and `/g/be4glebot` and save new dated screenshots under `docs/design-review/`. Report what was verified and what could not be.
+    - Do not run `next build`. Confirm `git status` shows no change under `public/art/day/`.
+    - Ensure all tests pass, ask the user if questions arise.
+    - _Requirements: 10.3, 10.4, 10.5_
+
+- [x] 16. Day theme becomes a read-only viewer
+  - Lights On becomes a read-only viewer: one sprite per creature category, no séance, no Kiro export, no badges, no overrides, and a simple info card on click. Common rules for every sub-task below:
+    - Night (Lights Off) behavior, art and tests must not change. Never delete or weaken a night test.
+    - Every task, including every test task, is required. There are no optional markers.
+    - Any existing day-only test that is changed must be listed in the sub-agent's report with the reason.
+    - Edit files with file tools only (no PowerShell `Set-Content`). Run only the targeted test commands named in a task. Never run `next build`.
+    - Never open `.env.local` or `.kiro/settings/`. Never modify anything under `public/art/day/`.
+    - Components use tokens from `app/globals.css`, never hex colors. Pure logic stays in `lib/` with no I/O.
+  - [x] 16.1 Day sprite mapping
+    - In `lib/theme-art.ts` (or a new pure `lib/day-sprites.ts`) add a function mapping creature state to a single day sprite regardless of decay stage: ghost -> `/art/day/spirit.webp`, zombie -> `/art/day/statue.webp`, risen -> `/art/day/waking.webp`, coffin -> `/art/day/keepsake.webp`. Tombstone keeps `tomb-arch-fresh`.
+    - Add a day creature art hook in `components/creatures/Creature.tsx` and in any other creature renderer (use `grep_search` for `ghost-` and `zombie-` art usage) so that in day every repo uses its single sprite. Size and opacity do not vary with decay in day (fixed size and opacity; existing positions and layout unchanged). Fall back to the night art through `onError` when the day file is missing. The night path is unchanged.
+    - Create `tests/unit/day-sprites.test.ts` and `tests/property/day-sprites.property.test.ts` (every state x every decay level maps to exactly one sprite), and `tests/dom/DayCreatures.test.tsx` (rendered `src` per state; size and opacity identical across decay stages in day; night unchanged).
+    - Run `npx vitest --run tests/unit/day-sprites.test.ts tests/property/day-sprites.property.test.ts tests/dom/DayCreatures.test.tsx`.
+    - _Requirements: 3.1, 3.4, 3.6_
+
+  - [x] 16.2 Read-only day
+    - In day, hide the séance, "Raise in Kiro" / "Resume in Kiro", badge dialogs and badge buttons, revive / seal / ritual / override controls, and drag-to-move. Find them with `grep_search` in `components/detail`, `components/seance`, `components/badge`, `Header`, `SceneView`, `DetailPanel`, owner-mode menus and creature context menus. Night is unchanged.
+    - Create `tests/dom/DayReadOnly.test.tsx` asserting none of those controls render in day (by test ids, roles and labels) and that all of them still render at night.
+    - Run `npx vitest --run tests/dom/DayReadOnly.test.tsx`.
+    - _Requirements: 2.6, 7.1_
+
+  - [x] 16.3 Day info card
+    - Create `components/detail/DayInfoCard.tsx`. In day, clicking a sprite opens this simple, friendly card instead of the detail panel. Reuse the portal and dialog pattern and the focus trap of the existing panel, with day-chrome styling.
+    - The card shows the repo name, description, primary language, last updated in friendly wording ("last tended 8 months ago", computed from days-quiet data, no hard-coded dates), the star count, and an "Open on GitHub" link (`href` from the repo url, `target="_blank"`, `rel="noopener noreferrer"`). Missing fields are omitted gracefully.
+    - All strings come from `lib/day-copy.ts` and pass the banned-words rule. Add the single hint line "Turn the lights off to hold a séance." to the card.
+    - Update `tests/unit/day-copy.test.ts`: add that exact hint string as the single allowed exception to the banned-words rule, documented with a comment.
+    - Create `tests/dom/DayInfoCard.test.tsx` covering all fields, missing-field handling, the GitHub link attributes, the hint line, closing with Escape, and focus return to the opener.
+    - Run `npx vitest --run tests/dom/DayInfoCard.test.tsx tests/unit/day-copy.test.ts`.
+    - _Requirements: 7.2, 7.3, 5.6_
+
+  - [x] 16.4 Day backgrounds via `themeArt`
+    - Route `Backdrop`, `SkyArt`, `PlaceBackground` and `CryptArt` (and the `EmptyScene` sky and crypt variants) through `themeArt`. Read the components to find the exact night plate paths and add a `DAY_ART` entry for each, mapped to `/art/day/bg-far.webp`, `/art/day/place-sky.webp`, `/art/day/place-gate.webp` and `/art/day/place-crypt.webp`. The hub reuses the existing `mg-fence`, `mg-fence-tile` and `fg-frame` day mappings. Use the sun from `/art/day/sun.webp` (`Sun.tsx` already tries it).
+    - When a day file is missing, fall back to the `DayPalette` (use the night art path only where the palette is not appropriate). The four new `DAY_ART` values and the sun are not required to exist under `public/` yet.
+    - Update `tests/unit/theme-art.test.ts` so the existing-file check applies only to files that exist, and list the four background entries plus the sun in an explicit, documented "pending art" list. Update `tests/property/theme-art.property.test.ts` if needed.
+    - Create `tests/dom/DayBackgrounds.test.tsx` (day `src` goes through `themeArt`, and falls back on error). Update `tests/dom/DayPalette.test.tsx` and `tests/unit/theme-art-scan.test.ts` expectations as needed, and list every change.
+    - Run `npx vitest --run tests/unit/theme-art.test.ts tests/property/theme-art.property.test.ts tests/dom/DayBackgrounds.test.tsx tests/dom/DayPalette.test.tsx tests/unit/theme-art-scan.test.ts`.
+    - _Requirements: 3.1, 3.2, 3.4, 3.5, 3.6_
+
+  - [x] 16.5 View as list in day
+    - Confirm the "View as list" dialog works in day and is read-only: no ritual or revive controls inside, and rows use day copy. Fix any gap found.
+    - Extend `tests/dom/ListDialog.test.tsx` with a day case. Add a new test only; do not edit the night cases.
+    - Run `npx vitest --run tests/dom/ListDialog.test.tsx`.
+    - _Requirements: 5.3, 5.5, 7.2_
+
+  - [x] 16.6 Update the day art check and docs
+    - Update `scripts/check-day-art.mjs` and `tests/unit/check-day-art.test.ts` to the new list: the existing day files (`place-ground`, `mg-fence`, `mg-fence-tile`, `mausoleum`, `tomb-arch-fresh`, `fg-frame`, `bird-perch`) plus the nine new ones (`bg-far`, `place-sky`, `place-gate`, `place-crypt`, `sun`, `spirit`, `statue`, `waking`, `keepsake`).
+    - Read expected pixel sizes from the actual files when present. For files not on disk, the script reports them as "pending" (not a failure) and exits 0 unless a present file mismatches. Take the expected sizes of new files from their night counterparts or `docs/day-art-list.md`: `bg-far` and `place-*` match their night plate sizes, `sun` is 512x512, sprites match their night sprite sizes (or whatever is on disk).
+    - Update `docs/day-art-list.md` to the nine-file list plus the existing day files, in the same format (file, exact size, opaque or transparent, night version, alignment, shared assets), and remove obsolete palette-only notes.
+    - Run `npx vitest --run tests/unit/check-day-art.test.ts`.
+    - _Requirements: 1.1, 1.2, 1.4, 10.5_
+
+  - [x] 16.7 Steering and spec notes
+    - Update `.kiro/steering/design.md` and the daytime notes in `.kiro/specs/daytime-lights-on/requirements.md` and `design.md` only where they describe day as interactive, per-decay sprites or palette-only backgrounds. Lights On is now a read-only viewer with one sprite per category. Do not touch `.kiro/settings/`.
+    - Extend `tests/unit/steering-lights-on.test.ts` with a check for the viewer wording.
+    - Run `npx vitest --run tests/unit/steering-lights-on.test.ts`.
+    - _Requirements: 8.1, 8.2, 8.3_
+
+  - [x] 16.8 Checkpoint
+    - Run the affected tests, then `npx vitest --run`, `npx tsc --noEmit` and `npm run lint`. Fix failures in files this spec touched; report failures from code outside this spec instead of changing them.
+    - Re-run `docs/design-review/tools/day-check.mjs` if it works, and save dated screenshots under `docs/design-review/`. Report what could not be verified.
+    - Confirm `git status` shows no change under `public/art/day/`. Confirm no night test was modified or deleted (`git diff --stat` on `tests/`, filtered by night-named tests), and report every test file changed and why.
+    - Do not run `next build`.
+    - Ensure all tests pass, ask the user if questions arise.
+    - _Requirements: 10.3, 10.4, 10.5_
+
+- [x] 17. Day readability, day by default, and the Lights Off cutscene
+  - Browser check at 1440x800 on `/g/be4glebot` (Open Sky, day): the whole day scene looks washed out, as if a white veil covers it. Sprites are faded and small, text is pale cream on pale cream, and the day info card is almost invisible. Common rules for every sub-task below:
+    - Night (Lights Off) look, features and tests must not change unless a sub-task says so. Never delete or weaken a night test.
+    - Every task, including every test task, is required. There are no optional markers.
+    - Any existing test that is changed must be listed in the sub-agent's report with the reason.
+    - Edit files with file tools only (no PowerShell `Set-Content`). Run only the targeted test commands named in a task. Never run `next build`.
+    - Never open `.env.local` or `.kiro/settings/`. Never modify anything under `public/art/`.
+    - Components use tokens from `app/globals.css`, never hex colors. Pure logic stays in `lib/` with no I/O.
+  - [x] 17.1 Find and remove the day white veil
+    - Find what washes out the day scene: any full-screen overlay, wash, veil, `DayPalette` layer, gradient, `filter` or `opacity` drawn above creatures and chrome in day (check `SceneView`, `Backdrop`, `PlaceBackground`, `SkyArt`, `CropLayer`, world layers, `DayPalette`, day CSS in `app/globals.css`, and any `opacity`/`filter` on `#scene-root[data-theme="day"]` descendants).
+    - Fix it so the painted day plates show at their true colours behind everything, and day sprites render at full opacity with no filter. If a palette or tint is intentional, it must sit behind creatures and chrome and stay subtle.
+    - Create `tests/dom/DayNoVeil.test.tsx`: in day, no element above the creature layer has a light full-viewport background or reduced opacity; day sprites have opacity 1 and no filter. Night unchanged.
+    - Run `npx vitest --run tests/dom/DayNoVeil.test.tsx`.
+    - _Requirements: 3.1, 5.6_
+
+  - [x] 17.2 Dark ink on solid cream panels
+    - In day, every text element uses a dark warm ink token on a solid or near-solid cream panel (background opacity at least 0.9), so it reaches WCAG AA (4.5:1 body, 3:1 large) against what is actually behind it. Add day ink/panel tokens to `app/globals.css` if missing.
+    - Cover: header title and counts, place title and subtitle, filter chips (including the selected chip), creature name plaques and their state label, the day info card (title, description, language, last tended, stars, hint line, close button), "Return to the gate", plot navigation, the place legend (bottom right), edge labels such as "Cloud bank", the top-right input and buttons (Visit, Lights, Sound, View as list).
+    - The day info card becomes a solid cream card with a soft shadow, dark text and a clearly visible close button.
+    - Run `npx vitest --run tests/dom/DayChrome.test.tsx tests/dom/DayInfoCard.test.tsx tests/unit/day-contrast.test.ts`.
+    - _Requirements: 5.6, 6.1_
+
+  - [x] 17.3 Rendered contrast tests for day
+    - Extend `tests/dom/DayContrastRendered.test.tsx` (or create `tests/dom/DayReadability.test.tsx`) so every element listed in 17.2 is checked for AA contrast in day using the resolved token colours.
+    - Run the new or changed test file.
+    - _Requirements: 5.6_
+
+  - [x] 17.4 Scene opens in day
+    - `ThemeProvider` defaults to `day` on `/g/[user]` and `/estate`. Lights Off is opt-in via the toggle; theme stays session-only. The landing page is handled in task 18.
+    - Update every test that asserts night is the default and list each one with the reason. Night-mode tests that explicitly set night keep their assertions.
+    - Run `npx vitest --run tests/dom/LightsOnState.test.tsx tests/dom/SceneView.theme.test.tsx` plus any test you changed.
+    - _Requirements: 2.1, 2.2_
+
+  - [x] 17.5 Pure transition plan
+    - Create `lib/theme-transition.ts`: a pure function returning the timed steps for each direction.
+      - Day to night (about 3 s): 0.0 s sun slides down and fades, sky tints dusk orange then purple; 0.8 s screen darkens and flickers twice like failing lights; 1.6 s one lightning flash (quick white flash then dark); 1.9 s fog rolls in from the bottom (existing `fog-wisps` art) and the moon rises (`moon.webp`); 2.6 s night scene fades in under the fog, then the fog thins to normal.
+      - Night to day (about 1.2 s): gentle sunrise, dark fades to warm gold, then the day scene appears. Not scary.
+      - Reduced motion: a single 200 ms crossfade in both directions.
+    - Create `tests/unit/theme-transition.test.ts` and a property test (steps are ordered, non-overlapping where required, total duration within bounds, reduced motion always a single short step).
+    - Run those two test files.
+    - _Requirements: 2.3_
+
+  - [x] 17.6 ThemeTransition component
+    - Create `components/scene/ThemeTransition.tsx` (CSS and framer-motion only, no new image files) that plays the plan from 17.5 as a full-screen overlay when the Lights toggle is used, and switches the theme at the right moment underneath.
+    - Click or Escape skips immediately to the final state. `prefers-reduced-motion` uses the 200 ms crossfade. The Lights toggle is disabled while a transition plays. The theme can never be stuck mid-transition (cleanup on unmount, skip and timeouts).
+    - Create `tests/dom/ThemeTransition.test.tsx` (sequence order with fake timers, skip by click and Escape, reduced motion, toggle disabled during play, correct final theme, cleanup on unmount).
+    - Run `npx vitest --run tests/dom/ThemeTransition.test.tsx tests/unit/theme-transition.test.ts`.
+    - _Requirements: 2.3, 2.4_
+
+  - [x] 17.7 Thunder (only if a synth helper exists)
+    - If the project already has a sound or synth helper, play one soft low thunder rumble at the flash step only when sound is on. If no helper exists, skip this task and say so in the report.
+    - _Requirements: 2.3_
+
+  - [x] 17.8 Steering notes
+    - Update `.kiro/steering/design.md` (day is the default; the Lights Off cutscene; day readability rule: dark ink on near-solid cream panels, AA contrast). Extend `tests/unit/steering-lights-on.test.ts` with one check.
+    - Run `npx vitest --run tests/unit/steering-lights-on.test.ts`.
+    - _Requirements: 8.1_
+
+  - [x] 17.9 Checkpoint
+    - Run `npx vitest --run`, `npx tsc --noEmit` and `npm run lint`. Fix failures in files this spec touched; report others.
+    - Re-run `docs/design-review/tools/day-check.mjs` if it works and save dated screenshots under `docs/design-review/`.
+    - Do not run `next build`. Report every test file changed and why.
+    - _Requirements: 10.3, 10.4, 10.5_
+
+- [x] 18. Bright day landing page
+  - Make the landing page (`/`) daytime to match the day-first scene, using `/art/day/landing.webp` (1536x1024, opaque, already on disk). Night landing art files stay in the repo, untouched. Same common rules as task 17.
+  - [x] 18.1 Day landing backdrop and sun
+    - Use `/art/day/landing.webp` as the landing background (`object-cover`, centred). Image layout: open sky in the upper-middle third (title), empty sky upper right (sun), castle seen through the open gate in the centre, open sunlit path in the lower 35% (input and button). Position the title, input and button so they don't cover the castle or the gate posts.
+    - Replace the landing moon with the sun (`Sun.tsx`, `/art/day/sun.webp`) upper right. Remove night-only landing effects (mist, candles, ravens, dark vignette, flicker).
+    - Add `landing` to `scripts/check-day-art.mjs` and `docs/day-art-list.md` (1536x1024, opaque).
+    - Update landing tests that assert night art or moon geometry (for example `tests/dom/LandingPage.test.tsx`, `tests/unit/landing-moon-geometry.test.ts`) and list each one. Add tests for the day backdrop path, sun present and moon absent, and no night effects rendered.
+    - Run the landing tests you changed or added plus `tests/unit/check-day-art.test.ts`.
+    - _Requirements: 3.1, 5.6_
+
+  - [x] 18.2 Landing typography, contrast and copy
+    - Day wordmark (Fraunces) and dark warm ink on solid or near-solid cream panels (at least 0.9 opacity). Every landing text element meets WCAG AA against what is behind it: title, tagline, input and placeholder, "Open the gate" button, estate demo link, how-it-works, footer (including the "Art generated with ChatGPT; planning help from Claude" disclosure).
+    - Copy is friendly and calm. The product name "Repo Graveyard" stays. Add one line to how-it-works: "Inside, switch the lights off for the haunted version: séances, revivals and Kiro specs." Allow the product name and that line as documented exceptions in the banned-words test in `tests/unit/day-copy.test.ts`.
+    - og:image and metadata stay unchanged.
+    - Add rendered contrast checks for every landing text element.
+    - Run the landing tests and `tests/unit/day-copy.test.ts`.
+    - _Requirements: 5.6, 6.1_
+
+  - [x] 18.3 Checkpoint
+    - Run `npx vitest --run`, `npx tsc --noEmit` and `npm run lint`. Fix failures in files this spec touched; report others. Do not run `next build`. Report every test file changed and why.
+    - _Requirements: 10.3, 10.4, 10.5_
+
 ## Notes
 
 - Tasks marked with `*` are optional and can be skipped for a faster MVP. The Property 1–4 tests, the dialog test and the birds test are the ones to keep if time is short.
@@ -351,7 +534,32 @@ Execution rules for every task:
     { "id": 24, "tasks": ["12.6"] },
     { "id": 25, "tasks": ["12.7"] },
     { "id": 26, "tasks": ["13.1"] },
-    { "id": 27, "tasks": ["14.1"] }
+    { "id": 27, "tasks": ["14.1"] },
+    { "id": 28, "tasks": ["15.1"] },
+    { "id": 29, "tasks": ["15.2"] },
+    { "id": 30, "tasks": ["15.3"] },
+    { "id": 31, "tasks": ["15.4"] },
+    { "id": 32, "tasks": ["15.5"] },
+    { "id": 33, "tasks": ["16.1"] },
+    { "id": 34, "tasks": ["16.2"] },
+    { "id": 35, "tasks": ["16.3"] },
+    { "id": 36, "tasks": ["16.4"] },
+    { "id": 37, "tasks": ["16.5"] },
+    { "id": 38, "tasks": ["16.6"] },
+    { "id": 39, "tasks": ["16.7"] },
+    { "id": 40, "tasks": ["16.8"] },
+    { "id": 41, "tasks": ["17.1"] },
+    { "id": 42, "tasks": ["17.2"] },
+    { "id": 43, "tasks": ["17.3"] },
+    { "id": 44, "tasks": ["17.4"] },
+    { "id": 45, "tasks": ["17.5"] },
+    { "id": 46, "tasks": ["17.6"] },
+    { "id": 47, "tasks": ["17.7"] },
+    { "id": 48, "tasks": ["17.8"] },
+    { "id": 49, "tasks": ["17.9"] },
+    { "id": 50, "tasks": ["18.1"] },
+    { "id": 51, "tasks": ["18.2"] },
+    { "id": 52, "tasks": ["18.3"] }
   ]
 }
 ```

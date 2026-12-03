@@ -330,6 +330,7 @@ export default function GroundArt({
               data-place="ground"
               plate={spec.plate}
               theme={theme}
+              backdrop={theme !== "day"}
               filter={theme === "night" ? spec.filter : themeFilter(theme, "", "--art-filter-ground")}
               element={element}
               focal={spec.focal}
@@ -348,7 +349,8 @@ export default function GroundArt({
         );
       })}
 
-      {layout.blendZones.map((z, i) => (
+      {/* Day: no cream seam haze over the painted plates (night-sky is cream in day). */}
+      {(theme === "day" ? [] : layout.blendZones).map((z, i) => (
         <div
           key={`ground-blend-${i}`}
           data-blend-zone={z.kind}

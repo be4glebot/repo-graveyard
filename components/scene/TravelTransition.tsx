@@ -57,6 +57,8 @@ import {
 import {
   TRAVEL_CROSSFADE_MS,
   PLACE_CENTERS,
+  PLACE_CARD_H_PX,
+  placeCardTopPx,
   type PlaceId,
 } from "@/lib/estate-view";
 import { themeArt, type Theme } from "@/lib/theme-art";
@@ -216,7 +218,15 @@ export function useTravel(options: UseTravelOptions): TravelState {
   }, [finish]);
 
   const centre = PLACE_CENTERS[place];
-  const originCss = `${centre.x * 100}% ${centre.y * 100}%`;
+  // The card is clamped below the header (placeCardTopPx), so on short boards
+  // its centre is lower than PLACE_CENTERS.y. Use the real centre in px when
+  // the viewport height is known.
+  const boardH = typeof window === "undefined" ? 0 : window.innerHeight;
+  const originY =
+    boardH > 0
+      ? `${placeCardTopPx(place, boardH) + PLACE_CARD_H_PX / 2}px`
+      : `${centre.y * 100}%`;
+  const originCss = `${centre.x * 100}% ${originY}`;
 
   // --- Reduced-motion crossfade: the stage just fades; cut at 150ms. --------
   if (reducedMotion) {

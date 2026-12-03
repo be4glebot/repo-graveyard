@@ -40,6 +40,8 @@ export interface ToggleProps {
   offLabel?: string;
   /** Plain-words explanation, exposed as a tooltip and an accessible description. */
   hint?: string;
+  /** Blocks activation (e.g. while the Lights cutscene plays). */
+  disabled?: boolean;
 }
 
 export default function Toggle({
@@ -50,12 +52,14 @@ export default function Toggle({
   onLabel = "On",
   offLabel = "Off",
   hint,
+  disabled = false,
 }: ToggleProps) {
   const generatedId = useId();
   const hintId = `${generatedId}-hint`;
   const controlId = id ?? generatedId;
 
   function toggle() {
+    if (disabled) return;
     onChange(!pressed);
   }
 
@@ -81,6 +85,7 @@ export default function Toggle({
       id={controlId}
       role="switch"
       aria-checked={pressed}
+      disabled={disabled}
       aria-label={label}
       aria-describedby={hint ? hintId : undefined}
       title={hint}

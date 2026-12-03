@@ -148,7 +148,7 @@ describe("GateScene under Reduced_Motion", () => {
     expect(motionTokens(container)).toEqual([]);
     expect(classTokens(container)).not.toContain("fog-wisps");
     expect(classTokens(container)).not.toContain("fog-wisps-thin");
-    for (const id of ["gate-layer-back", "gate-layer-mid", "gate-layer-front"]) {
+    for (const id of ["gate-layer-back", "gate-layer-front"]) {
       expect(getByTestId(id).style.transform).toBe("");
     }
     expect(inlineMotion(container)).toEqual([]);
@@ -165,7 +165,9 @@ describe("GateScene under Reduced_Motion", () => {
     expect(calls).toContain("pointermove");
     expect(getByTestId("gate-scene").getAttribute("data-reduced-motion")).toBe("false");
     expect(getByTestId("gate-layer-back").style.transform).toContain("translate3d");
-    expect(classTokens(container)).toContain("fog-wisps");
+    expect(getByTestId("gate-layer-front").style.transform).toContain("translate3d");
+    // The day landing has no fog (the fog drift is still covered by the ShellFog test below).
+    expect(classTokens(container)).not.toContain("fog-wisps");
   });
 });
 

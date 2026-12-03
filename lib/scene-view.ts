@@ -19,7 +19,9 @@ import {
   type LifecycleState,
   type RepoFacts,
 } from "./lifecycle";
+import { dayCopy } from "./day-copy";
 import { type GraveyardRow } from "./graveyard-view";
+import { type Theme } from "./theme-art";
 import { normalizeUsername } from "./username";
 
 // ---------------------------------------------------------------------------
@@ -635,10 +637,20 @@ export function pickFilterHeroes(
  * an empty list when no qualifying data exists (Req 8.2, 8.3). Pure and
  * deterministic for the same (rows, repos, now); never invents a name or fact.
  */
+function whisperLine(
+  theme: Theme,
+  key: "whisper.zombie" | "whisper.turning",
+  name: string,
+): string {
+  // Function replacer so `$` sequences in a repo name are inserted literally.
+  return dayCopy(theme, key).replace("{repo}", () => name);
+}
+
 export function composeWhispers(
   rows: GraveyardRow[],
   repos: RepoFacts[],
   now: string,
+  theme: Theme = "night",
 ): string[] {
   // `now` is part of the signature so the function stays uniform with the other
   // time-aware view-model helpers and remains free to incorporate time-derived
@@ -696,7 +708,7 @@ export function composeWhispers(
     // which is the current `freshestZombie`, so we leave it untouched.
   }
   if (freshestZombie !== null) {
-    whispers.push(`${freshestZombie.name} is still waiting for you…`);
+    whispers.push(whisperLine(theme, "whisper.zombie", freshestZombie.name));
   }
 
   // --- Turning-soon ghost --------------------------------------------------
@@ -740,7 +752,7 @@ export function composeWhispers(
     }
   }
   if (turningSoonGhost !== null) {
-    whispers.push(`${turningSoonGhost.name} grows cold…`);
+    whispers.push(whisperLine(theme, "whisper.turning", turningSoonGhost.name));
   }
 
   // No qualifying data → empty list (Req 8.3). The list is ordered: freshest

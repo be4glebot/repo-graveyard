@@ -30,9 +30,7 @@
 
 import FadeArt from "@/components/scene/FadeArt";
 import { useTheme } from "@/components/scene/ThemeProvider";
-
-/** Base path for the backdrop art plates under `public/art`. */
-const ART_BASE = "/art";
+import { themeArt, themeFilter } from "@/lib/theme-art";
 
 export interface BackdropProps {
   /**
@@ -44,8 +42,10 @@ export interface BackdropProps {
 
 export default function Backdrop({ className }: BackdropProps) {
   const { theme } = useTheme();
-  // Day: no gothic plates. `Sky` already draws the day palette behind this.
-  if (theme === "day") return null;
+  // Day: every plate goes through `themeArt`. `Sky` draws the day palette
+  // behind this, so a day plate that is missing (`FadeArt` hides itself on
+  // error) leaves the palette visible. No night gradient, no dimming filters.
+  const isDay = theme === "day";
   return (
     <div
       aria-hidden="true"
@@ -56,10 +56,12 @@ export default function Backdrop({ className }: BackdropProps) {
       {/* First-paint night sky: pure CSS, in the server HTML, so the map never
           reads as black while the painted plates download. Painted art fades in
           over it; a failed plate leaves it visible. */}
-      <div
-        data-testid="backdrop-night-gradient"
-        className="backdrop-night-gradient absolute inset-0"
-      />
+      {!isDay && (
+        <div
+          data-testid="backdrop-night-gradient"
+          className="backdrop-night-gradient absolute inset-0"
+        />
+      )}
 
       {/* bg-far: opaque sky/castle/hills plate, farthest back, least motion.
           The largest above-the-fold image: `priority`, and `sizes` of 106vw
@@ -70,11 +72,12 @@ export default function Backdrop({ className }: BackdropProps) {
           className="layer-bg-far absolute -inset-[3%]"
           style={{
             // Keep the backdrop darker than the creatures (Req 2.5).
-            filter: "brightness(0.6)",
+            filter: themeFilter(theme, "brightness(0.6)", "--art-filter-ground"),
           }}
         >
           <FadeArt
-            src={`${ART_BASE}/bg-far.webp`}
+            key={theme}
+            src={themeArt(theme, "/art/bg-far.webp")}
             sizes="106vw"
             priority
             className="object-cover object-top"
@@ -87,14 +90,14 @@ export default function Backdrop({ className }: BackdropProps) {
       <div className="layer-idle-drift absolute inset-0">
         <div
           className="layer-mg-fence absolute -inset-[3%] top-[43%]"
-          style={{ filter: "brightness(0.5)" }}
+          style={{ filter: themeFilter(theme, "brightness(0.5)", "--art-filter-fence") }}
         >
           {/* Tiled fence repeated horizontally to fill at least the viewport
               width (Req 2.1). */}
           <div
             className="absolute inset-0 bg-repeat-x"
             style={{
-              backgroundImage: `url(${ART_BASE}/mg-fence-tile.webp)`,
+              backgroundImage: `url(${themeArt(theme, "/art/mg-fence-tile.webp")})`,
               backgroundPosition: "0 bottom",
               backgroundSize: "auto 100%",
             }}
@@ -103,7 +106,7 @@ export default function Backdrop({ className }: BackdropProps) {
           <div
             className="absolute inset-0 bg-no-repeat"
             style={{
-              backgroundImage: `url(${ART_BASE}/mg-fence.webp)`,
+              backgroundImage: `url(${themeArt(theme, "/art/mg-fence.webp")})`,
               backgroundPosition: "center bottom",
               backgroundSize: "auto 100%",
             }}
@@ -117,10 +120,10 @@ export default function Backdrop({ className }: BackdropProps) {
         <div
           className="layer-fg-frame absolute -inset-[4%] bg-no-repeat"
           style={{
-            backgroundImage: `url(${ART_BASE}/fg-frame.webp)`,
+            backgroundImage: `url(${themeArt(theme, "/art/fg-frame.webp")})`,
             backgroundPosition: "left top",
             backgroundSize: "100% 100%",
-            filter: "brightness(0.35)",
+            filter: themeFilter(theme, "brightness(0.35)", "--art-filter-ground"),
           }}
         />
       </div>

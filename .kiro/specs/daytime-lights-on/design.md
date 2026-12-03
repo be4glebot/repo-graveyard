@@ -4,7 +4,9 @@
 
 Lights On becomes a daytime theme of the same scene. A `Theme` (`"night" | "day"`) lives in React state, is written to `#scene-root` as `data-theme`, and drives three things: CSS tokens (`[data-theme="day"]` in `app/globals.css`), art paths (a pure map in `lib/theme-art.ts`), and a few components (birds, lantern cursor, fog). The paper-register early return in `SceneView` is removed. The register table moves into a "View as list" modal opened from the Header and its mobile Menu.
 
-Pilot scope: only Hallowed Ground (the `ground` world rendered by `WorldPlaceView` > `GroundArt`) has day art. The gate, estate map, crypt and sky keep night art and receive day tokens.
+Update (task 16): Lights On is a read-only viewer. Day shows one sprite per creature category regardless of decay (fixed size and opacity), opens a simple `DayInfoCard` on click (hint "Turn the lights off to hold a séance."), and hides séance, Kiro export, badges and override controls. Backgrounds go through `themeArt` to painted day plates (gate, sky, crypt, backdrop, ground) and fall back to `DayPalette` when a day file is missing. "View as list" stays as a read-only dialog. The original pilot scope below (only Hallowed Ground has day art; other places keep night art) is superseded where it conflicts.
+
+Original pilot scope: only Hallowed Ground (the `ground` world rendered by `WorldPlaceView` > `GroundArt`) had day art. The gate, estate map, crypt and sky kept night art and received day tokens.
 
 ### Files on disk (verified)
 
@@ -109,7 +111,7 @@ Wiring (3.6, 3.8):
 
 - `CropLayer` gains `theme?: Theme` (default `"night"`) and computes `src = themeArt(theme, \`/art/${plate}.webp\`)`. `PLATE_SIZE`, `computeCrop` and every crop spec stay as is, because the day files match the night sizes.
 - `GroundArt` gains `theme?: Theme` and wraps its three hardcoded URLs: `themeArt(theme, "/art/mg-fence-tile.webp")`, `"/art/mg-fence.webp"`, `"/art/mausoleum.webp"`. It passes `theme` to its `CropLayer`s (`place-ground`, `fg-frame`) and swaps `filter: "brightness(0.5)"` on the fence wrapper and the stratum filters from `WORLD_ART` for `themeFilter(...)`.
-- `Creature.tsx` builds `themeArt(theme, \`/art/${basename}.webp\`)` for the `Image` `src` so `tomb-arch-fresh` becomes the day file in every place that renders it, and falls back to night art for every other creature. The theme comes from `useTheme()` inside `Creature` (a client component) so the prop chain through `Tombstone` etc. is unchanged.
+- `Creature.tsx` builds `themeArt(theme, \`/art/${basename}.webp\`)` for the `Image` `src` so `tomb-arch-fresh` becomes the day file in every place that renders it, and (superseded by task 16.1) uses a single day sprite per creature category in day, falling back to night art on error. The theme comes from `useTheme()` inside `Creature` (a client component) so the prop chain through `Tombstone` etc. is unchanged.
 - `WorldPlaceView`, `EstateMap` and `PlaceView` replace `lightsOn?: boolean` with `theme?: Theme` (default `"night"`). `WorldPlaceView` forwards `theme` to `GroundArt`.
 - `WorldCreatures` skips the `data-part="raven"` span when `theme === "day"`.
 

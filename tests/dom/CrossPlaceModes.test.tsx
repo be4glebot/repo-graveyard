@@ -118,6 +118,15 @@ const anyCard = () => document.querySelector('[id^="hover-card-"]');
 const lightsSwitch = () =>
   screen.getAllByRole("switch", { name: /lights on/i })[0] as HTMLButtonElement;
 const advance = (ms: number) => act(() => void vi.advanceTimersByTime(ms));
+/** Toggle Lights, then skip the cutscene (Escape) so the theme commits at once. */
+const toggleLights = () => {
+  act(() => {
+    fireEvent.click(lightsSwitch());
+  });
+  act(() => {
+    fireEvent.keyDown(document.body, { key: "Escape" });
+  });
+};
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -223,18 +232,14 @@ describe("lights on vs off — 10.2", () => {
       act(() => creature(repo.name).focus());
       expect(anyCard()).not.toBeNull();
 
-      act(() => {
-        fireEvent.click(lightsSwitch());
-      });
+      toggleLights();
       // Lights on is the same scene in daylight: creatures stay mounted.
       expect(screen.getByTestId("scene-view").getAttribute("data-theme")).toBe("day");
       expect(
         screen.queryByRole("button", { name: creatureAccessibleName(rowFor(repo.name)) }),
       ).not.toBeNull();
 
-      act(() => {
-        fireEvent.click(lightsSwitch());
-      });
+      toggleLights();
       expect(screen.getByTestId("scene-view").getAttribute("data-theme")).toBe("night");
       if (dialog()) fireEvent.keyDown(document.body, { key: "Escape" });
       advance(500);
@@ -250,23 +255,22 @@ describe("lights on vs off — 10.2", () => {
     ({ place, repo }) => {
       renderScene(place);
 
-      act(() => {
-        fireEvent.click(lightsSwitch());
-      });
+      toggleLights();
       expect(screen.getByTestId("scene-view").getAttribute("data-theme")).toBe("day");
 
       act(() => {
         fireEvent.click(creature(repo.name));
       });
+      // Day is a read-only viewer: a click opens the simple info card (Close
+      // button), not the night detail panel (Close record button).
       expect(dialog()).not.toBeNull();
+      expect(screen.queryByTestId("day-info-card")).not.toBeNull();
       act(() => {
-        fireEvent.click(screen.getByRole("button", { name: "Close record" }));
+        fireEvent.click(screen.getByRole("button", { name: "Close" }));
       });
       expect(dialog()).toBeNull();
 
-      act(() => {
-        fireEvent.click(lightsSwitch());
-      });
+      toggleLights();
       if (dialog()) {
         act(() => {
           fireEvent.click(screen.getByRole("button", { name: "Close record" }));

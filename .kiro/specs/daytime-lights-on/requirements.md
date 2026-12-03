@@ -2,7 +2,7 @@
 
 ## Introduction
 
-Lights On becomes the daytime version of the same haunted world, replacing the current plain "paper register" view. The Hallowed Ground world ships day art for this pilot. Every other world keeps its night art and receives day tokens around it. Toggling Lights On changes only the theme. The register table remains available as a "View as list" modal for accessibility.
+Lights On becomes the daytime version of the same haunted world, replacing the current plain "paper register" view. Lights On is a read-only viewer: one sprite per creature category (the same at every decay stage), painted day plates for backgrounds with a `DayPalette` fallback when a day file is missing, and a simple info card on click instead of the detail panel (no séance, Kiro export, badges or overrides; the card hints "Turn the lights off to hold a séance."). Toggling Lights On changes only the theme. The register table remains available as a "View as list" modal for accessibility.
 
 Day art files are already placed in `public/art/day/`. They are verified, never edited. Day state is session-only and is not persisted.
 
@@ -68,7 +68,7 @@ Day art files are already placed in `public/art/day/`. They are verified, never 
 2. WHEN the Theme is `day` and a day file exists for a night asset, THE Theme_Art_Map SHALL resolve the day path.
 3. WHEN the Theme is `night`, THE Theme_Art_Map SHALL resolve the night path.
 4. IF the Theme is `day` and no day file exists for a night asset or for a world, THEN THE Theme_Art_Map SHALL resolve the night path for that asset.
-5. WHILE the Theme is `day` and the world is the gate, estate map, crypt or sky, THE Scene SHALL render night art with Day_Tokens applied around it.
+5. WHILE the Theme is `day` and the world is the gate, estate map, crypt or sky, THE Scene SHALL render the painted day plate when its file exists and otherwise the `DayPalette` fallback, with Day_Tokens applied around it (superseded by task 16.4; originally night art).
 6. WHILE the Theme is `day`, THE Hallowed_Ground SHALL render every art path through the Theme_Art_Map instead of hardcoded `/art/*.webp` paths.
 7. THE Theme_Art_Map SHALL be a pure function that takes the Theme and the night path as parameters and performs no I/O.
 8. WHILE the Theme is `day`, THE Hallowed_Ground SHALL size and crop the day assets using the existing PLATE_SIZE and crop table values, because the day files match the night dimensions listed in this spec.
@@ -132,7 +132,7 @@ Day art files are already placed in `public/art/day/`. They are verified, never 
 
 #### Acceptance Criteria
 
-1. THE Steering_Docs SHALL describe Lights On as the daytime version of the same world, scoped to Hallowed_Ground day art for this pilot.
+1. THE Steering_Docs SHALL describe Lights On as the daytime version of the same world, as a read-only viewer with one sprite per creature category and painted day plates (with `DayPalette` fallback), not scoped to Hallowed_Ground alone.
 2. THE Steering_Docs SHALL remove the "paper register" Lights On description.
 3. THE Steering_Docs SHALL remove the sinister-copy table.
 4. THE Steering_Docs SHALL describe the Register_Table as the "View as list" accessibility view.

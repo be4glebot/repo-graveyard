@@ -73,6 +73,8 @@ import type { Theme } from "@/lib/theme-art";
 import {
   placeOf,
   PLACE_ORDER,
+  HEADER_GAP_PX,
+  PLACE_CARD_H_PX,
   WHISPER_CENTER_PCT,
   WHISPER_H_PX,
   WHISPER_TOP_PCT,
@@ -198,7 +200,9 @@ export interface EstateMapProps {
 // extracts STATIC class strings — a computed `left-[${x}%]` would not be built.
 // If a centre changes, update it in BOTH places.
 const PLACE_POSITIONS: Record<PlaceId, string> = {
-  sky: "md:absolute md:left-[46%] md:top-[20%] md:-translate-x-1/2 md:-translate-y-1/2 md:z-20",
+  // Sky: centred on 20% but never above the header band (mirrors
+  // `placeCardTopPx`): top = max(20% - half card, header + gap), no y-centring.
+  sky: "md:absolute md:left-[46%] md:top-[max(calc(20%-134px),calc(var(--site-header-h)+8px))] md:-translate-x-1/2 md:z-20",
   ground:
     "md:absolute md:left-[20%] md:top-[50%] md:-translate-x-1/2 md:-translate-y-1/2 md:z-20",
   crypt:
@@ -343,7 +347,7 @@ export default function EstateMap({
       // On short desktop viewports (<700px tall) the board keeps a 700px
       // minimum (`HUB_MIN_BOARD_H_PX`) and the page scrolls, so the percent
       // positioned place cards, whisper and header never collide (25.3).
-      className="relative min-h-dvh w-full overflow-x-hidden overflow-y-auto md:[@media(max-height:699px)]:min-h-[700px]"
+      className="relative min-h-dvh w-full overflow-x-hidden overflow-y-auto md:[@media(max-height:779px)]:min-h-[780px]"
       style={{ backgroundColor: "var(--color-night-sky)" }}
     >
       {/* --- Reused painted stack, same back-to-front order as Scene. These are
@@ -408,7 +412,10 @@ export default function EstateMap({
         className="pointer-events-none absolute z-40 flex items-start justify-center overflow-hidden text-center max-[767px]:hidden [&>*]:line-clamp-2"
         style={{
           ...decorFadeStyle,
-          top: `${WHISPER_TOP_PCT}%`,
+          // Mirrors `whisperTopPx`: below the header-clamped sky card.
+          top: `max(${WHISPER_TOP_PCT}%, calc(var(--site-header-h) + ${
+            2 * HEADER_GAP_PX + PLACE_CARD_H_PX
+          }px))`,
           left: `${WHISPER_CENTER_PCT}%`,
           width: WHISPER_WIDTH_CSS,
           maxHeight: WHISPER_H_PX,

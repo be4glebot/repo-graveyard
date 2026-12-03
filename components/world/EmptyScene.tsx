@@ -360,19 +360,20 @@ function EmptyCrypt({
         inert
         className="absolute inset-0 overflow-clip"
       >
-        {isDay ? (
-          <DayPalette variant="meadow" />
-        ) : (
+        {/* Day: palette fallback underneath; the day plate hides itself on error. */}
+        {isDay ? <DayPalette variant="meadow" /> : null}
         <CropLayer
+          key={theme}
           plate="place-crypt"
+          theme={theme}
+          backdrop={!isDay}
           data-testid="empty-crypt-plate"
           element={{ w: W, h: H }}
           focal={{ fx: 0.5, fy: 0.45 }}
           anchor={{ ax: 0.5, ay: 0.45 }}
-          filter="brightness(0.7)"
+          filter={themeFilter(theme, "brightness(0.7)", "--art-filter-ground")}
           edgeMask={0}
         />
-        )}
 
         {/* Vaulted ceiling: dark gradient with arched ribs (night only). */}
         {!isDay && (<>
@@ -598,19 +599,20 @@ function EmptySky({
         inert
         className="absolute inset-0 overflow-clip"
       >
-        {isDay ? (
-          <DayPalette variant="sky" />
-        ) : (
+        {/* Day: palette fallback underneath; the day plate hides itself on error. */}
+        {isDay ? <DayPalette variant="sky" /> : null}
         <CropLayer
+          key={theme}
           plate="place-sky"
+          theme={theme}
+          backdrop={!isDay}
           data-testid="empty-sky-plate"
           element={element}
           focal={{ fx: PAINTED_MOON.fx, fy: PAINTED_MOON.fy }}
           anchor={{ ax: 0.75, ay: 0.22 }}
-          filter="brightness(0.8)"
+          filter={themeFilter(theme, "brightness(0.8)", "--art-filter-ground")}
           edgeMask={0}
         />
-        )}
 
         <div data-testid="empty-sky-stars" className="absolute inset-0">
           {(isDay ? [] : STARS).map((st, i) => (

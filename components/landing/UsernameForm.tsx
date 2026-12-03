@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useId, useRef, useState, type FormEvent } from "react";
 
 import ThemedButton from "@/components/ui/ThemedButton";
+import { LANDING_COPY } from "@/lib/landing-copy";
 import { validateUsernameInput } from "@/lib/username";
 
 /**
@@ -45,8 +46,8 @@ export default function UsernameForm() {
 
   return (
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-2">
-      <label htmlFor={inputId} className="font-ui text-sm font-medium text-scene-fg">
-        GitHub username
+      <label htmlFor={inputId} className="font-ui text-sm font-medium text-day-ink">
+        {LANDING_COPY.usernameLabel}
       </label>
       <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
         <input
@@ -62,15 +63,15 @@ export default function UsernameForm() {
           }}
           aria-invalid={hasError}
           aria-describedby={hasError ? errorId : undefined}
-          placeholder="octocat"
-          className="w-full rounded-md border border-iron-border bg-night-sky px-3 font-ui py-2 text-scene-fg placeholder:text-scene-fg-muted focus:outline-none focus:ring-2 focus:ring-candle-400 focus:ring-offset-2 focus:ring-offset-night-sky sm:w-64"
+          placeholder={LANDING_COPY.usernamePlaceholder}
+          className="w-full rounded-md border border-day-card-border bg-day-chrome-hover px-3 font-ui py-2 text-day-ink day-landing-input focus:outline-none sm:w-64"
         />
-        <ThemedButton type="submit" variant="crimson">
-          Open the gate
+        <ThemedButton type="submit" variant="iron" className="day-landing-cta">
+          {LANDING_COPY.submit}
         </ThemedButton>
       </div>
       {hasError ? (
-        <p id={errorId} role="alert" className="font-ui text-sm text-crimson-200">
+        <p id={errorId} role="alert" className="font-ui text-sm text-day-crimson-ink">
           {error}
         </p>
       ) : null}

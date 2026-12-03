@@ -218,19 +218,22 @@ export default function SkyArt({
               } as CSSProperties
             }
           >
-            {isDay ? (
-              <DayPalette variant="sky" />
-            ) : (
+            {/* Day: the palette is the always-present fallback; the day plate
+                (through themeArt) paints over it and hides itself on error. */}
+            {isDay ? <DayPalette variant="sky" /> : null}
             <CropLayer
+              key={theme}
               data-testid="sky-crop"
               data-place="sky"
               plate={spec.plate}
+              theme={theme}
+              backdrop={!isDay}
               element={band.element}
               focal={spec.focal}
               anchor={spec.anchor}
               flip={spec.flip}
               offset={spec.offset}
-              filter={spec.filter}
+              filter={isDay ? "none" : spec.filter}
               className="pointer-events-none absolute overflow-clip"
               style={{
                 left: -band.bleed.x,
@@ -239,7 +242,6 @@ export default function SkyArt({
                 height: band.element.h,
               }}
             />
-            )}
 
             {!isDay && starsOpacity > 0 ? (
               <div
@@ -288,7 +290,8 @@ export default function SkyArt({
         );
       })}
 
-      {layout.blendZones.map((z, i) => (
+      {/* Day: no cream seam haze over the painted plates (night-sky is cream in day). */}
+      {(isDay ? [] : layout.blendZones).map((z, i) => (
         <div
           key={`sky-blend-${i}`}
           data-blend-zone={z.kind}

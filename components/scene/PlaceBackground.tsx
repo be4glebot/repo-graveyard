@@ -50,12 +50,10 @@ import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { coverRect, PAINTED_MOON, type PlaceId } from "@/lib/estate-view";
 import type { GraveyardRow } from "@/lib/graveyard-view";
+import { themeArt } from "@/lib/theme-art";
 import DayPalette from "./DayPalette";
 import Moon from "./Moon";
 import { useTheme } from "./ThemeProvider";
-
-/** Base path for the painted place art under `public/art`. */
-const ART_BASE = "/art";
 
 /**
  * Intrinsic pixel dimensions of `place-sky.webp`, read from the file's WebP
@@ -146,10 +144,18 @@ export default function PlaceBackground({
   // gradients. A warm day palette is drawn from tokens instead.
   const { theme } = useTheme();
   const isDay = theme === "day";
+  // Day plates come from `themeArt`; a place with no day mapping keeps the
+  // palette only (never the night plate). A missing day file fails to load and
+  // `imageFailed` leaves the palette showing.
+  const hasDayArt =
+    themeArt("day", `/art/${image}.webp`) !== themeArt("night", `/art/${image}.webp`);
   // When the painted image fails to load we hide it and let the always-present
   // solid fallback fill show through (Req 4.6). We never render a broken-image
   // box, and the creatures + header keep rendering regardless.
-  const [imageFailed, setImageFailed] = useState(false);
+  // Keyed by src so a night failure never hides the day plate (and vice versa).
+  const paintedSrc = themeArt(theme, `/art/${image}.webp`);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const imageFailed = failedSrc === paintedSrc;
 
   // The sky place nests the data `Moon` inside the bleed box so it shares the
   // painting's transform. We measure the bleed box's *own* box (the `-3%`
@@ -242,9 +248,10 @@ export default function PlaceBackground({
         {isDay && (
           <DayPalette variant={place === "sky" ? "sky" : place === "crypt" ? "meadow" : "full"} />
         )}
-        {!isDay && !imageFailed && (
+        {!imageFailed && (!isDay || hasDayArt) && (
           <Image
-            src={`${ART_BASE}/${image}.webp`}
+            key={theme}
+            src={paintedSrc}
             alt=""
             aria-hidden
             fill
@@ -252,7 +259,7 @@ export default function PlaceBackground({
             draggable={false}
             sizes="100vw"
             className="select-none object-cover"
-            onError={() => setImageFailed(true)}
+            onError={() => setFailedSrc(paintedSrc)}
           />
         )}
         {/* Sky data moon: nested inside the bleed box (Background band z 0,
