@@ -4,30 +4,28 @@
  * One place link on the estate map (client component).
  *
  * A `Place` is a single keyboard-focusable control that opens its place on
- * activation (mouse click or the Enter key, Req 1.5). It paints the place's
+ * activation. It paints the place's
  * glowing plaque — the Cinzel place name, the IM Fell italic count line from
  * `plaqueCopy`, and the place's call-to-action — plus the first 2–3
  * representative creatures taken from the head of `orderForPlace(place, rows)`
- * (Req 2.1–2.5). The representatives fall directly out of each place's ordering
+ *. The representatives fall directly out of each place's ordering
  * rule, so no separate representative-picking logic is needed: `sky` surfaces
  * the most urgent ghosts, `gate` the risen then the freshest zombies, and
  * `ground`/`crypt` the newest at rest.
  *
  * An empty place (zero rows) stays visible but quieter: it renders no
  * representatives, shows the place's empty copy on the plaque, and stays at
- * opacity 1 with an unlit lantern and desaturated art (Req 1.6, 2.6).
+ * opacity 1 with an unlit lantern and desaturated art.
  *
  * The creatures are rendered through the same concrete creature components the
  * scene uses (`Ghost`/`Risen`/`Zombie`/`Tombstone`/`Coffin`), keyed off
  * `row.state`. The representatives are decorative inside the place link, so
  * their own button chrome is suppressed with `pointer-events-none` and the
  * group is `aria-hidden` — the place link carries the accessible name and the
- * interaction (Req 1.5).
+ * interaction.
  *
  * Why a client component: the place is an interactive control that raises
  * selection through a prop callback, so it cannot be a server component.
- *
- * Requirements: 1.5, 1.6, 2.1, 2.2, 2.3, 2.4, 2.5
  */
 
 import { type ComponentType, type CSSProperties, type KeyboardEvent } from "react";
@@ -77,11 +75,11 @@ const CREATURE_BY_STATE: Record<
   coffin: Coffin,
 };
 
-/** Maximum representative creatures shown on a place plaque (Req 2.4). */
+/** Maximum representative creatures shown on a place plaque. */
 const MAX_REPRESENTATIVES = 3;
 
 /**
- * A Landmark is always fully opaque, populated or not (Req 2.6). An empty one
+ * A Landmark is always fully opaque, populated or not. An empty one
  * signals itself through an unlit lantern and a `saturate` filter on its art,
  * never through reduced opacity of the Landmark or its text.
  */
@@ -111,7 +109,13 @@ export interface PlaceProps {
   style?: CSSProperties;
 }
 
-export default function Place({ place, rows, onEnter, className, style }: PlaceProps) {
+export default function Place({
+  place,
+  rows,
+  onEnter,
+  className,
+  style,
+}: PlaceProps) {
   const meta = PLACES[place];
   const { theme } = useTheme();
   const placeName = dayCopy(theme, placeNameKey(place));
@@ -119,7 +123,7 @@ export default function Place({ place, rows, onEnter, className, style }: PlaceP
 
   // Representatives are the head of the place's own ordering; the count is
   // min(3, rowCount), so a populated place always shows at least one and an
-  // empty place shows none (Req 2.4, 2.5).
+  // empty place shows none.
   const ordered = orderForPlace(place, rows);
   const representatives = ordered.slice(0, MAX_REPRESENTATIVES);
 
@@ -139,7 +143,7 @@ export default function Place({ place, rows, onEnter, className, style }: PlaceP
 
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>): void => {
     // A native button fires click on Enter already, but handle it explicitly so
-    // activation is consistent and raised exactly once (Req 1.5).
+    // activation is consistent and raised exactly once.
     if (event.key === "Enter") {
       event.preventDefault();
       onEnter(place);
@@ -151,16 +155,6 @@ export default function Place({ place, rows, onEnter, className, style }: PlaceP
   // In day every card, the gate included, uses the warm gold highlight.
   const isDay = theme === "day";
   const crimson = meta.accent === "crimson" && !isDay;
-  const accentColor = crimson
-    ? "var(--color-crimson-400)"
-    : isDay
-      ? "var(--color-day-gold-border)"
-      : "var(--color-candle-400)";
-  const accentGlow = crimson
-    ? "var(--color-crimson-glow)"
-    : isDay
-      ? "var(--color-day-gold-glow)"
-      : "var(--color-moon-glow-pale)";
 
   return (
     <button
@@ -171,17 +165,20 @@ export default function Place({ place, rows, onEnter, className, style }: PlaceP
       aria-label={`${placeName}. ${countLine}. ${ctaText}`}
       onClick={() => onEnter(place)}
       onKeyDown={handleKeyDown}
-      style={{ opacity: LANDMARK_OPACITY, ...style }}
+      style={{
+        opacity: LANDMARK_OPACITY,
+        ...style,
+      }}
       className={[
         "group relative flex cursor-pointer flex-col items-center gap-3",
         "border-0 bg-transparent p-0 text-center",
         // Environment cue (glow / mist lift / torch flicker) comes from the
         // `place-cue-*` classes in globals.css: in <=200 ms, out <=400 ms,
         // static under reduced motion. Pure CSS :hover / :focus-visible, so no
-        // pointer listener is attached (Req 2.1, 2.2, 2.5, 2.8).
+        // pointer listener is attached.
         `place-cue place-cue-${place}`,
         "motion-safe:hover:scale-[1.02] motion-safe:focus-visible:scale-[1.02]",
-        "outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-candle-400)] focus-visible:ring-offset-0",
+        "outline-none",
         className ?? "",
       ].join(" ")}
     >
@@ -190,20 +187,41 @@ export default function Place({ place, rows, onEnter, className, style }: PlaceP
       <span
         aria-hidden
         data-testid={`estate-place-${place}-representatives`}
-        className="pointer-events-none flex min-h-[140px] items-end justify-center gap-2"
+        className="estate-reps relative z-[2] pointer-events-none flex min-h-[140px] items-end justify-center gap-2"
         style={hasRows ? undefined : { filter: EMPTY_ART_FILTER }}
       >
-        {!hasRows && (
-          // Unlit lantern: the empty-state mark (Req 2.6). Decorative, no glow.
+        {!hasRows && !isDay && (
+          // Unlit lantern: the empty-state mark. Decorative, no glow.
           <span
             data-testid={`estate-place-${place}-lantern`}
             data-lit="false"
-            className="mb-4 block h-10 w-7 rounded-t-full border"
-            style={{
-              borderColor: "var(--color-iron-500)",
-              backgroundColor: "var(--color-night-sky-mid)",
-            }}
-          />
+            aria-hidden="true"
+            className="mb-3 block h-11 w-8 opacity-80"
+          >
+            <svg viewBox="0 0 32 44" className="h-full w-full" fill="none">
+              {/* hanging ring */}
+              <circle cx="16" cy="4" r="2.5" stroke="var(--color-iron-500)" strokeWidth="1.5" />
+              {/* cap */}
+              <path d="M9 12 L16 7 L23 12 Z" fill="var(--color-iron-500)" />
+              <rect x="8" y="12" width="16" height="2.5" rx="1" fill="var(--color-iron-500)" />
+              {/* dark glass with frame bars */}
+              <rect
+                x="10"
+                y="14.5"
+                width="12"
+                height="18"
+                fill="var(--color-night-sky-mid)"
+                stroke="var(--color-iron-500)"
+                strokeWidth="1.5"
+              />
+              <path d="M16 14.5 V32.5" stroke="var(--color-iron-500)" strokeWidth="1" />
+              {/* cold wick */}
+              <path d="M16 27 V24" stroke="var(--color-iron-500)" strokeWidth="1" strokeLinecap="round" />
+              {/* base */}
+              <rect x="8" y="32.5" width="16" height="3" rx="1" fill="var(--color-iron-500)" />
+              <path d="M11 35.5 L13 39 H19 L21 35.5 Z" fill="var(--color-iron-500)" />
+            </svg>
+          </span>
         )}
         {representatives.map((row) => {
           const Creature = CREATURE_BY_STATE[row.state];
@@ -216,31 +234,24 @@ export default function Place({ place, rows, onEnter, className, style }: PlaceP
       {/* Plaque: Cinzel name, IM Fell italic count line, the place CTA. */}
       <span
         data-testid={`estate-place-${place}-plaque`}
-        className="flex w-full max-w-[260px] flex-col items-center gap-1 rounded-md border px-4 py-3"
-        style={{
-          borderColor: accentColor,
-          boxShadow: `0 0 16px ${accentGlow}`,
-          backgroundColor: "var(--color-night-sky-mid)",
-        }}
+        data-accent={crimson ? "blood" : "candle"}
+        className="place-plaque relative z-[1] flex w-full max-w-[290px] flex-col items-center gap-1 px-5 py-3.5"
       >
         <span
           data-testid={`estate-place-${place}-name`}
-          className="day-ink-title font-[family-name:var(--font-heading)] text-lg uppercase tracking-[2px]"
-          style={{ color: "var(--color-scene-fg)" }}
+          className="place-plaque-name day-ink-title"
         >
           {placeName}
         </span>
         <span
           data-testid={`estate-place-${place}-count`}
-          className="font-[family-name:var(--font-narrative)] text-sm italic leading-snug"
-          style={{ color: "var(--color-scene-fg-muted)" }}
+          className="place-plaque-count"
         >
           {countLine}
         </span>
         <span
           data-testid={`estate-place-${place}-cta`}
-          className="day-ink-link font-[family-name:var(--font-heading)] text-xs uppercase tracking-[1.5px]"
-          style={{ color: accentColor }}
+          className="place-plaque-cta day-ink-link"
         >
           {ctaText}
         </span>

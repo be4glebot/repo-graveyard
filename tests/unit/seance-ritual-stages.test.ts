@@ -1,164 +1,150 @@
 /**
- * The staged ritual plan: stage timing, held final stage, skip, the 2 s minimum
- * and the candle sequence. Pure; no DOM.
+ * The séance reveal is strictly ordered: hush → voice → cause → exhibits →
+ * candles react → verdict → actions. These tests pin the order and pacing of
+ * lib/seance-ritual.ts, not exact milliseconds.
  */
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
-import { RITUAL_FLOOR_MS } from "@/components/seance/useSeance";
 import {
-  RITUAL_CANDLE_COUNT,
-  RITUAL_EXIT_MS,
-  RITUAL_FINAL_STAGE,
+  HUSH_MS,
+  PHRASE_FADE_MS,
+  REVEAL_BEATS,
   RITUAL_MIN_MS,
-  RITUAL_STAGE_STARTS_MS,
-  ritualCandles,
-  ritualGeometry,
-  ritualNextStageStartMs,
-  ritualStageAt,
-  ritualStageText,
-  ritualVisuals,
+  allLitAtMs,
+  quietSpan,
+  revealTimeline,
+  ritualLines,
+  splitPhrases,
+  voicePlan,
 } from "@/lib/seance-ritual";
-import { initialSeanceState, seanceReducer } from "@/lib/seance-state";
 
-describe("stage timing", () => {
-  it("stages begin at 0, 1.2, 2.5 and 4.5 seconds", () => {
-    expect([...RITUAL_STAGE_STARTS_MS]).toEqual([0, 1200, 2500, 4500]);
-    const cases: [number, number][] = [
-      [0, 0],
-      [1199, 0],
-      [1200, 1],
-      [2499, 1],
-      [2500, 2],
-      [4499, 2],
-      [4500, 3],
-    ];
-    for (const [ms, stage] of cases) expect(ritualStageAt(ms), `${ms} ms`).toBe(stage);
+const VOICE =
+  "Your last message was a plea for help, and I have limped on holding that merge open ever since. Both sides still insist they are right, and I am rotting between them. I am built to settle arguments and I cannot settle this one alone.";
+
+describe("ritual floor", () => {
+  it("lets every candle light before the answer may be revealed", () => {
+    expect(RITUAL_MIN_MS).toBeGreaterThanOrEqual(allLitAtMs(7));
+  });
+});
+
+describe("splitPhrases", () => {
+  it("keeps every word, in order", () => {
+    const phrases = splitPhrases(VOICE);
+    expect(phrases.join("")).toBe(VOICE);
+    expect(phrases.length).toBeGreaterThan(2);
   });
 
-  it("holds the final stage for any later time (until the response resolves)", () => {
-    for (const ms of [4500, 6000, 30_000, 10 ** 9]) {
-      expect(ritualStageAt(ms)).toBe(RITUAL_FINAL_STAGE);
+  it("splits at sentence ends and commas, keeping the mark with its phrase", () => {
+    const phrases = splitPhrases("One two three, four five six. Seven eight nine!");
+    expect(phrases).toEqual(["One two three, ", "four five six. ", "Seven eight nine!"]);
+  });
+
+  it("never leaves a one- or two-word fragment on its own", () => {
+    const phrases = splitPhrases("Well, I suppose, it was over. Yes. The end came quietly, and then nothing.");
+    for (const p of phrases.slice(0, -1)) expect(p.trim().split(/\s+/).length).toBeGreaterThan(2);
+  });
+
+  it("never drops a character, whatever the punctuation", () => {
+    for (const v of [',".', "…and then; nothing", "a,b,c", "— so it goes —", "Wait!!! What?"]) {
+      expect(splitPhrases(v).join("")).toBe(v.replace(/\s+/g, " ").trim());
     }
-    expect(ritualNextStageStartMs(RITUAL_FINAL_STAGE)).toBeNull();
   });
 
-  it("is total: negative, NaN and infinite times never throw or leave 0..3", () => {
-    for (const ms of [-1, -1e9, Number.NaN, Number.POSITIVE_INFINITY]) {
-      const s = ritualStageAt(ms);
-      expect(s).toBeGreaterThanOrEqual(0);
-      expect(s).toBeLessThanOrEqual(RITUAL_FINAL_STAGE);
+  it("is empty for empty or non-string input", () => {
+    expect(splitPhrases("")).toEqual([]);
+    expect(splitPhrases("   ")).toEqual([]);
+    expect(splitPhrases(undefined as unknown as string)).toEqual([]);
+  });
+});
+
+describe("voicePlan", () => {
+  it("starts phrases in order and pauses longer after a full stop", () => {
+    const { phrases, durationMs } = voicePlan(VOICE);
+    expect(phrases[0].atMs).toBe(0);
+    for (let i = 1; i < phrases.length; i += 1) {
+      expect(phrases[i].atMs).toBeGreaterThan(phrases[i - 1].atMs);
+    }
+    const last = phrases[phrases.length - 1];
+    expect(durationMs).toBeGreaterThanOrEqual(last.atMs + PHRASE_FADE_MS);
+    // A 45-word voice reads in roughly 2.5–4 s.
+    expect(durationMs).toBeGreaterThan(2500);
+    expect(durationMs).toBeLessThan(4200);
+  });
+
+  it("marks sentence-ending phrases", () => {
+    const { phrases } = voicePlan("The first part goes here, the second part ends it. A third part stands alone.");
+    expect(phrases.map((p) => p.endsSentence)).toEqual([false, true, true]);
+  });
+});
+
+describe("revealTimeline", () => {
+  it("runs the beats in strict order, voice long before the verdict", () => {
+    for (const n of [0, 1, 2, 4]) {
+      const tl = revealTimeline(VOICE, n);
+      const times = REVEAL_BEATS.map((b) => tl[b]);
+      for (let i = 1; i < times.length; i += 1) expect(times[i]).toBeGreaterThan(times[i - 1]);
+      expect(tl.hush).toBe(0);
+      expect(tl.voice).toBe(HUSH_MS);
+      expect(tl.cause).toBeGreaterThanOrEqual(tl.voice + voicePlan(VOICE).durationMs);
+      expect(tl.doneMs).toBeGreaterThan(tl.actions);
     }
   });
 
-  it("is monotonic in elapsed time and bounded (property)", () => {
-    fc.assert(
-      fc.property(fc.integer({ min: 0, max: 60_000 }), fc.integer({ min: 0, max: 60_000 }), (a, b) => {
-        const [lo, hi] = a <= b ? [a, b] : [b, a];
-        expect(ritualStageAt(lo)).toBeLessThanOrEqual(ritualStageAt(hi));
-        expect(ritualStageAt(hi)).toBeLessThanOrEqual(RITUAL_FINAL_STAGE);
-      }),
-      { numRuns: 200 },
+  it("gives more exhibits more time before the candles react", () => {
+    expect(revealTimeline(VOICE, 4).react).toBeGreaterThan(revealTimeline(VOICE, 2).react);
+  });
+
+  it("collapses to one moment under reduced motion", () => {
+    const tl = revealTimeline(VOICE, 3, true);
+    for (const b of REVEAL_BEATS) expect(tl[b]).toBe(0);
+    expect(tl.doneMs).toBe(0);
+  });
+});
+
+describe("ritualLines", () => {
+  const NOW = "2026-12-20T00:00:00Z";
+
+  it("leads with real facts when they are known", () => {
+    const lines = ritualLines(
+      "barrow-sync",
+      {
+        lastCommitMessage: "begin three-way merge, send help\n\nlong body",
+        openIssueCount: 7,
+        pushedAt: "2024-07-04T00:00:00Z",
+        primaryLanguage: "Go",
+      },
+      NOW,
     );
+    expect(lines[0]).toBe("Its last words: “begin three-way merge, send help”");
+    expect(lines).toContain("7 questions still waiting in the issues");
+    expect(lines).toContain("It still dreams in Go");
+    expect(lines.some((l) => l.startsWith("Silent for 2 years"))).toBe(true);
   });
 
-  it("next-stage delays chain through the stage starts", () => {
-    expect([0, 1, 2].map((s) => ritualNextStageStartMs(s))).toEqual([1200, 2500, 4500]);
-  });
-});
-
-describe("skip goes to the held final stage", () => {
-  it("at any elapsed time", () => {
-    for (const ms of [0, 100, 1300, 3000, 99_999]) {
-      expect(ritualStageAt(ms, true)).toBe(RITUAL_FINAL_STAGE);
-    }
-  });
-});
-
-describe("stage text and visuals", () => {
-  it("stage 0 has no text; the others read as specified", () => {
-    expect(ritualStageText(0, "crypt-keeper")).toBeNull();
-    expect(ritualStageText(1, "crypt-keeper")).toBe("Calling crypt-keeper back…");
-    expect(ritualStageText(2, "crypt-keeper")).toBe("Reading its last words…");
-    expect(ritualStageText(3, "crypt-keeper")).toBe("Something is answering…");
+  it("falls back to ritual lines, and always ends with them", () => {
+    const lines = ritualLines("crypt-keeper");
+    expect(lines).toEqual(["Calling crypt-keeper back…", "Reading its last words…", "Something is answering…"]);
+    expect(ritualLines("x", { openIssueCount: 0 }).at(-1)).toBe("Something is answering…");
   });
 
-  it("the visuals build up stage by stage", () => {
-    const v = (s: number) => ritualVisuals(s, "r");
-    expect(v(0)).toMatchObject({ dim: true, smoke: false, frost: false, lean: false, holding: false, text: null });
-    expect(v(1)).toMatchObject({ dim: true, smoke: true, frost: false, lean: false, holding: false });
-    expect(v(2)).toMatchObject({ smoke: true, frost: true, lean: true, holding: false });
-    expect(v(3)).toMatchObject({ smoke: true, frost: true, lean: true, holding: true });
-  });
-
-  it("clamps unknown stages", () => {
-    expect(ritualVisuals(-5, "r")).toEqual(ritualVisuals(0, "r"));
-    expect(ritualVisuals(99, "r")).toEqual(ritualVisuals(3, "r"));
-    expect(ritualVisuals(Number.NaN, "r")).toEqual(ritualVisuals(0, "r"));
+  it("clips very long commit messages", () => {
+    const [first] = ritualLines("r", { lastCommitMessage: "a".repeat(200) });
+    expect(first.length).toBeLessThan(90);
+    expect(first).toContain("…");
   });
 });
 
-describe("five candles, one at a time", () => {
-  const candles = ritualCandles();
-
-  it("there are five, deterministic, all lit by the end of stage 0", () => {
-    expect(RITUAL_CANDLE_COUNT).toBe(5);
-    expect(candles).toHaveLength(5);
-    expect(ritualCandles()).toEqual(candles);
-    const last = candles[candles.length - 1];
-    expect(last.igniteAtMs).toBeLessThan(RITUAL_STAGE_STARTS_MS[1]);
-    for (let i = 1; i < candles.length; i += 1) {
-      expect(candles[i].igniteAtMs).toBeGreaterThan(candles[i - 1].igniteAtMs);
-    }
-    expect(candles[0].igniteAtMs).toBe(0);
+describe("quietSpan", () => {
+  it("formats days, months and years", () => {
+    const now = "2026-12-20T00:00:00Z";
+    expect(quietSpan("2026-12-19T00:00:00Z", now)).toBe("1 day");
+    expect(quietSpan("2026-10-01T00:00:00Z", now)).toBe("2 months");
+    expect(quietSpan("2024-12-20T00:00:00Z", now)).toBe("2 years");
   });
 
-  it("flames lean toward the portrait (right-hand candles tilt left, left-hand right)", () => {
-    for (const c of candles) {
-      const cos = Math.cos((c.angleDeg * Math.PI) / 180);
-      if (cos > 0.2) expect(c.leanDeg).toBeLessThan(0);
-      if (cos < -0.2) expect(c.leanDeg).toBeGreaterThan(0);
-      expect(Math.abs(c.leanDeg)).toBeLessThanOrEqual(14);
-    }
-  });
-});
-
-describe("2 second minimum before the transcript, even when the response is instant", () => {
-  it("the minimum is 2 s and the hook uses the same number", () => {
-    expect(RITUAL_MIN_MS).toBe(2000);
-    expect(RITUAL_FLOOR_MS).toBe(RITUAL_MIN_MS);
-  });
-
-  it("an early ok outcome keeps the ritual until the minimum has elapsed", () => {
-    const ok = { kind: "ok" as const, result: {
-      voice: "a b. c d.", causeOfDeath: "x y.", verdict: "revive" as const, verdictReason: "z.",
-      unfinishedBusiness: [{ title: "t", detail: "d.", evidence: "open issues: 0" }],
-    } };
-    let s = seanceReducer(initialSeanceState, { type: "START", reduced: false });
-    s = seanceReducer(s, { type: "OUTCOME", attemptId: s.attemptId, outcome: ok });
-    expect(s.phase).toBe("ritual");
-    s = seanceReducer(s, { type: "MIN_ELAPSED" });
-    expect(s.phase).toBe("revealing");
-  });
-});
-
-describe("exit timing", () => {
-  it("gutter is short, snuffing candles one by one takes longer", () => {
-    expect(RITUAL_EXIT_MS.resolved).toBeLessThan(RITUAL_EXIT_MS.silent);
-    expect(RITUAL_EXIT_MS.resolved).toBeGreaterThanOrEqual(400);
-  });
-});
-
-describe("uneven candle heights and ring", () => {
-  it("heights differ but stay near the base, and the ring surrounds the ritual centre", () => {
-    const scales = ritualCandles().map((c) => c.heightScale);
-    expect(new Set(scales).size).toBeGreaterThan(1);
-    for (const s of scales) {
-      expect(s).toBeGreaterThan(0.7);
-      expect(s).toBeLessThan(1.3);
-    }
-    // The ring is laid out in pixels around the portrait (see seance-ritual-geometry.test.ts).
-    const g = ritualGeometry();
-    expect(g.candles).toHaveLength(RITUAL_CANDLE_COUNT);
-    expect(g.portrait.cx).toBe(g.box.width / 2);
+  it("is null when unknown, invalid or in the future", () => {
+    expect(quietSpan(null, "2026-01-01")).toBeNull();
+    expect(quietSpan("2026-01-01", undefined)).toBeNull();
+    expect(quietSpan("nope", "2026-01-01")).toBeNull();
+    expect(quietSpan("2027-01-01", "2026-01-01")).toBeNull();
   });
 });

@@ -9,8 +9,6 @@
  * when loaded. If the image fails, it stays at opacity 0 and the layer behind
  * it (the token-based night-sky gradient) remains visible, with no
  * broken-image box.
- *
- * Requirements: 1.1, 1.2, 1.3, 1.4
  */
 
 import Image from "next/image";
@@ -23,7 +21,7 @@ export interface FadeArtProps {
   src: string;
   /** `sizes` hint matching the image's rendered width. */
   sizes: string;
-  /** Preload the image (use for the largest above-the-fold plate). */
+  /** Passed to next/image as `preload` (use for the largest above-the-fold plate). */
   priority?: boolean;
   className?: string;
   style?: CSSProperties;
@@ -74,7 +72,7 @@ export default function FadeArt({
       alt=""
       aria-hidden
       fill
-      priority={priority}
+      preload={priority}
       sizes={sizes}
       draggable={false}
       data-loaded={loaded ? "true" : "false"}

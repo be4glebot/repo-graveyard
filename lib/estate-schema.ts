@@ -7,8 +7,6 @@
  * ISO timestamps relative to an explicit `now`. The prose fields (`diagnosis`,
  * `seance`) are pre-written here for later specs and are dropped during
  * resolution.
- *
- * Requirements: 12.1, 12.4, 12.9
  */
 
 import { z } from "zod";
@@ -38,8 +36,8 @@ const estateRepoSchema = z.object({
       setDaysAgo: z.number().int().nonnegative(),
     })
     .optional(),
-  diagnosis: z.string().min(1), // Req 12.4
-  seance: z.string().min(1), // Req 12.4
+  diagnosis: z.string().min(1), //
+  seance: z.string().min(1), //
   // Loose on purpose: one bad fixture should only silence that repo's séance,
   // not fail the whole estate load. Validated against seanceResultSchema at use.
   seanceResult: z.unknown().optional(),

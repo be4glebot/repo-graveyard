@@ -4,12 +4,14 @@ import {
   DAY_CARD_COPY,
   DAY_COPY,
   DAY_COPY_ENTRIES,
+  LANDING_TAGLINE,
+  SITE_NAME_COPY,
+  TOGGLE_COPY,
   dayCopy,
   lastTendedPhrase,
   starsPhrase,
   type DayCopyKey,
 } from "@/lib/day-copy";
-import { LANDING_COPY, landingStrings } from "@/lib/landing-copy";
 import { composeWhispers } from "@/lib/scene-view";
 import { plaqueCopy, type PlaceId } from "@/lib/estate-view";
 
@@ -65,6 +67,7 @@ const NIGHT: Record<DayCopyKey, string> = {
   "empty.crypt.title": "No coffins lie sealed here",
   "empty.crypt.body":
     "The door stays shut. A chain will bind it when a project is let go.",
+  "estate.pill": "Haunted Estate",
   "whisper.zombie": "{repo} is still waiting for you…",
   "whisper.turning": "{repo} grows cold…",
 };
@@ -96,20 +99,28 @@ describe("day copy", () => {
     expect(exceptions).toEqual([ALLOWED_EXCEPTION]);
   });
 
-  it("landing copy passes the banned-words rule, with two documented exceptions", () => {
-    // Documented exceptions (new allowlist entries):
-    //  - the product name, which contains "grave" and stays as is;
-    //  - the how-it-works line that points to the lights-off (haunted) version
-    //    and names séances on purpose.
-    // The regex is the same one as above (plus "séance"); it is not loosened.
-    const PRODUCT_NAME = "Repo Graveyard";
-    const LIGHTS_LINE =
-      "Inside, switch the lights off for the haunted version: séances, revivals and Kiro specs.";
-    const LANDING_BANNED = new RegExp(`${SCARY.source}|s[eé]ance`, "i");
-    expect(LANDING_COPY.title).toBe(PRODUCT_NAME);
-    expect(LANDING_COPY.lightsLine).toBe(LIGHTS_LINE);
-    const exceptions = landingStrings().filter((s) => LANDING_BANNED.test(s));
-    expect(exceptions.sort()).toEqual([PRODUCT_NAME, LIGHTS_LINE].sort());
+  it("site name copy: day name is clean; the one exception is the night wordmark", () => {
+    expect(SITE_NAME_COPY).toEqual({ night: "Repo Graveyard", day: "Repo Garden" });
+    expect(LANDING_TAGLINE).toBe("Repo Garden by day. Repo Graveyard by night.");
+    // Explicit exception line (not a looser regex): only the night half and
+    // the tagline that names it may match the banned words.
+    const EXCEPTIONS = ["Repo Graveyard", "Repo Garden by day. Repo Graveyard by night."];
+    const hits = [SITE_NAME_COPY.day, SITE_NAME_COPY.night, LANDING_TAGLINE].filter((s) =>
+      SCARY.test(s),
+    );
+    expect(hits).toEqual(EXCEPTIONS);
+  });
+
+  it("toggle copy has the exact strings, shared by both themes, and stays clean", () => {
+    expect(TOGGLE_COPY).toEqual({
+      lights: "Lights",
+      sound: "Sound",
+      lightsOn: "Lights on",
+      lightsOff: "Lights off",
+      soundOn: "Sound on",
+      soundOff: "Sound off",
+    });
+    for (const s of Object.values(TOGGLE_COPY)) expect(s).not.toMatch(SCARY);
   });
 
   it("lastTendedPhrase and starsPhrase are friendly and clean", () => {

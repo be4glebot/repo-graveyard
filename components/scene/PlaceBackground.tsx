@@ -3,17 +3,17 @@
  *
  * Draws one place's painted WebP (`place-sky` / `place-gate` / `place-ground`
  * / `place-crypt`) to cover the viewport with the exact brightness filter the
- * boards pin (sky 0.8, gate 0.85, ground 0.55, crypt 0.7, Req 4.1-4.4), top and
+ * boards pin, top and
  * bottom dark legibility gradients each spanning ≥15% of the viewport height so
- * the header and pager stay readable over the painting (Req 4.5), and a solid
+ * the header and pager stay readable over the painting, and a solid
  * dark fallback fill that is *always* present behind the image so a failed
  * image load still leaves a readable ground with the creatures and header
- * intact (Req 4.6). The whole layer is `pointer-events: none` (Req 7.5).
+ * intact. The whole layer is `pointer-events: none`.
  *
  * Layer structure (back to front):
  *
  *   1. Solid fallback fill (`--color-night-sky`) — always rendered, so the
- *      scene never shows a broken-image box or a transparent hole (Req 4.6).
+ *      scene never shows a broken-image box or a transparent hole.
  *   2. The `-3%` bleed box — the painted image drawn `object-cover` with the
  *      per-place brightness filter. The bleed makes this element 106% of the
  *      container on each axis; it is the element the background parallax
@@ -32,15 +32,13 @@
  * are in the bleed box's coordinate space, so a `Moon` rendered as a child of
  * that box lands exactly over the painted moon and tracks it through parallax
  * (Background band z 0, `--d: 0.15`). Only the sky place nests the moon; the
- * other places render no nested moon (Req 4.7, 4.8, 4.9, 2.5). The painted
+ * other places render no nested moon. The painted
  * image and the gradients consume only `@theme` tokens for color — no
  * hardcoded hex (steering rule).
  *
  * This is a client component because tracking the image `onError` flag (to keep
  * the solid fallback showing) requires client-side state, and the moon
  * placement needs a `ResizeObserver` on the bleed box.
- *
- * Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.8, 4.9, 2.5, 7.5, 9.1
  */
 
 "use client";
@@ -67,7 +65,7 @@ const PLACE_SKY_INTRINSIC = { width: 1536, height: 1024 };
 
 /**
  * Per-place painted image basename + exact brightness filter, pinned from the
- * PolishPlaces board (Req 4.1-4.4). The brightness keeps each place dark enough
+ * PolishPlaces board. The brightness keeps each place dark enough
  * for the creatures and plaques to read while staying within ±0.02 of the
  * board value.
  */
@@ -81,7 +79,7 @@ const PLACE_PAINTING: Record<PlaceId, { image: string; brightness: number }> = {
 /**
  * Minimum height of each legibility gradient as a fraction of the viewport
  * height. The board gradient stops at 30%/70%, but the dark bands themselves
- * must each span at least 15% of the viewport height (Req 4.5); 18vh keeps a
+ * must each span at least 15% of the viewport height; 18vh keeps a
  * comfortable margin over that floor.
  */
 const GRADIENT_BAND_VH = 18;
@@ -150,7 +148,7 @@ export default function PlaceBackground({
   const hasDayArt =
     themeArt("day", `/art/${image}.webp`) !== themeArt("night", `/art/${image}.webp`);
   // When the painted image fails to load we hide it and let the always-present
-  // solid fallback fill show through (Req 4.6). We never render a broken-image
+  // solid fallback fill show through. We never render a broken-image
   // box, and the creatures + header keep rendering regardless.
   // Keyed by src so a night failure never hides the day plate (and vice versa).
   const paintedSrc = themeArt(theme, `/art/${image}.webp`);
@@ -161,8 +159,7 @@ export default function PlaceBackground({
   // painting's transform. We measure the bleed box's *own* box (the `-3%`
   // element, so the observed size is the actual 106% painted-element size — not
   // the viewport) with a `ResizeObserver`, feed it to `coverRect`, and position
-  // the moon over the painted moon in the box's coordinate space (Req 4.7-4.9,
-  // 2.5). Non-sky places skip all of this.
+  // the moon over the painted moon in the box's coordinate space. Non-sky places skip all of this.
   const isSky = place === "sky";
   const bleedRef = useRef<HTMLDivElement | null>(null);
   const [bleedBox, setBleedBox] = useState<{ width: number; height: number }>({
@@ -223,7 +220,7 @@ export default function PlaceBackground({
     >
       {/* 1. Solid fallback fill — always present behind the painting so a
              failed image load (or SSR before the image paints) still shows a
-             dark readable ground (Req 4.6). */}
+             dark readable ground. */}
       <div
         data-testid="place-background-fallback"
         className="absolute inset-0"
@@ -255,7 +252,7 @@ export default function PlaceBackground({
             alt=""
             aria-hidden
             fill
-            priority
+            preload
             draggable={false}
             sizes="100vw"
             className="select-none object-cover"
@@ -267,7 +264,7 @@ export default function PlaceBackground({
             over the painted moon through parallax. Positioned by `coverRect`
             from the measured box; hidden until measured (diameter 0). Its
             health-encoding fill stays distinct from the painted moon beneath it
-            (Req 4.9). */}
+. */}
         {isSky && moonPlacement !== null && moonPlacement.diameter > 0 && (
           <Moon rows={rows ?? []} placement={moonPlacement} />
         )}
@@ -276,7 +273,7 @@ export default function PlaceBackground({
       </DriftWrap>
 
       {/* 3. Top + bottom dark legibility gradients, each ≥15% of viewport
-             height, so the header and pager read over the painting (Req 4.5).
+             height, so the header and pager read over the painting.
              Token-based colors only — no hardcoded hex. */}
       {!isDay && (
       <>

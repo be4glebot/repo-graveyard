@@ -4,9 +4,10 @@ import { createGithubTransport } from "@/lib/github";
 import { loadGraveyard } from "@/lib/graveyard-loader";
 import { buildGraveyardPayload, mapLoadError } from "@/lib/graveyard-payload";
 import {
-  clientIp,
   createBucketLimiter,
   GRAVEYARD_ROUTE_BUCKET,
+  requestIp,
+  type BucketLimiter,
 } from "@/lib/ratelimit";
 import { createUpstashRedis, createUpstashStore } from "@/lib/ratelimit-store";
 
@@ -24,6 +25,19 @@ function json(
   });
 }
 
+// One limiter per server instance so the in-memory fallback keeps its counts.
+let limiterPromise: Promise<BucketLimiter> | null = null;
+function getLimiter(): Promise<BucketLimiter> {
+  limiterPromise ??= createUpstashRedis().then((redis) =>
+    createBucketLimiter(redis ? createUpstashStore(redis) : null, Date.now, {
+      bucket: GRAVEYARD_ROUTE_BUCKET,
+      limit: LIMIT,
+      windowMs: WINDOW_MS,
+    }),
+  );
+  return limiterPromise;
+}
+
 export async function GET(
   request: Request,
   ctx: { params: Promise<{ owner: string }> },
@@ -31,15 +45,7 @@ export async function GET(
   try {
     const { owner } = await ctx.params;
 
-    const redis = await createUpstashRedis();
-    const limiter = createBucketLimiter(
-      redis ? createUpstashStore(redis) : null,
-      Date.now,
-      { bucket: GRAVEYARD_ROUTE_BUCKET, limit: LIMIT, windowMs: WINDOW_MS },
-    );
-    const verdict = await limiter.consume(
-      clientIp(request.headers.get("x-forwarded-for")),
-    );
+    const verdict = await (await getLimiter()).consume(requestIp(request));
     if (!verdict.ok) {
       return json(
         429,
@@ -50,7 +56,7 @@ export async function GET(
 
     const result = await loadGraveyard(owner, {
       transport: createGithubTransport(),
-      cache: redis,
+      cache: await createUpstashRedis(),
     });
 
     if (result.ok) {

@@ -9,11 +9,9 @@
  * for both on a button); Space's default page-scroll is suppressed so the view
  * swaps cleanly. On activation it invokes `onReturn`, which `SceneView` wires to
  * set the view back to the map and move focus to the originating place link
- * (Req 9.1, 9.2, 9.3).
+ *.
  *
  * Styling is the mock's bordered `.btn` treatment, all from `@theme` tokens.
- *
- * Requirements: 9.1, 9.2, 9.3
  */
 
 import { useCallback, type KeyboardEvent } from "react";
@@ -28,7 +26,7 @@ export default function ReturnToGate({ onReturn }: ReturnToGateProps) {
     (event: KeyboardEvent<HTMLButtonElement>) => {
       // A native button already fires click on Enter/Space; handling the keys
       // explicitly keeps activation consistent and stops Space from scrolling
-      // the page out from under the view swap (Req 9.2).
+      // the page out from under the view swap.
       if (
         event.key === "Enter" ||
         event.key === " " ||
@@ -48,13 +46,12 @@ export default function ReturnToGate({ onReturn }: ReturnToGateProps) {
       title="Back to the map of all places"
       onClick={onReturn}
       onKeyDown={handleKeyDown}
-      className={[
-        // Iron rail fixture (`fixture-rail`): square, bevelled, no pill or
-        // soft shadow. Focus ring comes from the fixture class.
-        "fixture-rail pointer-events-auto cursor-pointer px-4 py-2 font-heading text-xs uppercase tracking-[1.5px] transition-colors hover:border-candle-400",
-      ].join(" ")}
+      className="ui-btn pointer-events-auto"
     >
-      ← Return to the gate
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M15 18l-6-6 6-6" />
+      </svg>
+      The estate map
     </button>
   );
 }

@@ -11,8 +11,6 @@
  *
  * `@upstash/ratelimit` is deliberately not used. The store is a small
  * injectable interface modeled on `@upstash/redis`, so tests use a fake.
- *
- * Requirements: 8.1, 8.2, 8.3, 8.4, 8.9, 8.10, 8.11, 8.12
  */
 
 import "server-only";
@@ -59,6 +57,16 @@ export function clientIp(forwardedFor: string | null): string {
   }
   const first = forwardedFor.split(",")[0]?.trim() ?? "";
   return first === "" ? ANON_IP : first;
+}
+
+/**
+ * Client IP for rate limiting. Prefers `x-real-ip` (set by Vercel and most
+ * proxies, not client-controlled), then the first `x-forwarded-for` entry.
+ */
+export function requestIp(request: Request): string {
+  return clientIp(
+    request.headers.get("x-real-ip") ?? request.headers.get("x-forwarded-for"),
+  );
 }
 
 function toCount(value: unknown): number {
@@ -177,7 +185,7 @@ export function createRateLimiter(
 }
 
 /* ------------------------------------------------------------------ */
-/* Generic bucket limiter (graveyard-mcp route). Requirements 1.19-1.22 */
+/* Generic bucket limiter (graveyard-mcp route). */
 /* ------------------------------------------------------------------ */
 
 export const GRAVEYARD_ROUTE_BUCKET = "graveyard-route";

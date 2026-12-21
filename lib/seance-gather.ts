@@ -3,7 +3,7 @@
  *
  * One read-only GraphQL query, sent through the existing `GraphqlTransport`
  * (production: `createGithubTransport()` from ./github). No mutation and no
- * new token scope. Requirements 3.1, 3.2, 3.4-3.10.
+ * new token scope..
  *
  * Timeout: the 5 s race (`GATHER_TIMEOUT_MS`) lives in the service
  * (`runSeance`), not here. `fetchEvidence` never throws and never retries; the

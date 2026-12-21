@@ -5,8 +5,6 @@
  * failed load leaves a readable dark ground instead of a broken-image box.
  * `onError` hides the image. The image is decorative (`alt=""`) and drawn at
  * its intrinsic 1536 x 1024 size with `object-cover`.
- *
- * Requirements: 1.1, 1.7, 8.4
  */
 
 "use client";
@@ -87,7 +85,7 @@ export default function ShellBackdrop({
           alt=""
           width={IMAGE_WIDTH}
           height={IMAGE_HEIGHT}
-          priority={priority}
+          preload={priority}
           draggable={false}
           sizes="100vw"
           className="absolute inset-0 h-full w-full select-none object-cover"

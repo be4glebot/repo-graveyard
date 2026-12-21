@@ -27,6 +27,7 @@ vi.mock("@/lib/github", () => ({
 vi.mock("@/lib/llm", () => ({ createLlmClient: mocks.createLlmClient }));
 vi.mock("@/lib/ratelimit", () => ({
   clientIp: () => "203.0.113.9",
+  requestIp: () => "203.0.113.9",
   createRateLimiter: mocks.createRateLimiter,
 }));
 vi.mock("@/lib/ratelimit-store", () => ({
@@ -37,7 +38,15 @@ vi.mock("@/lib/seance-gather", () => ({
   fetchEvidence: mocks.fetchEvidence,
 }));
 
-import { POST, maxDuration } from "@/app/api/seance/route";
+import { maxDuration } from "@/app/api/seance/route";
+
+// The route keeps one limiter per server instance, so each test re-imports it
+// fresh to see its own mocks.
+let POST: typeof import("@/app/api/seance/route").POST;
+beforeEach(async () => {
+  vi.resetModules();
+  ({ POST } = await import("@/app/api/seance/route"));
+});
 
 const SENTINEL = "SENTINEL-KEY-do-not-leak-7f3a9c";
 

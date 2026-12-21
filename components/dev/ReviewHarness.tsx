@@ -4,8 +4,6 @@
  * Dev-only review harness. Renders the ORIGINAL `PlaceView` over deterministic
  * rows from `buildReviewRows`, inside the hover card provider and a night-sky
  * theme shell, so the capture tooling can screenshot any place and case.
- *
- * Requirements: 20.1, 20.2, 17.1
  */
 
 import { useMemo, useState } from "react";

@@ -1,5 +1,5 @@
 /**
- * Effects_Table registry for the explorable worlds (Req 15.6, 18.8, 18.9, 18.10).
+ * Effects_Table registry for the explorable worlds.
  *
  * Pure: no I/O, no clock. Every visual effect in a world has one row here, one
  * row in `docs/EFFECTS_TABLE.md`, and is tagged `data-effect="<id>"` in components.
@@ -24,11 +24,11 @@ export interface WorldEffect {
 
 const ALL: readonly WorldPlace[] = ["sky", "ground", "crypt"];
 
-/** Maximum simultaneous ambient effects per place (Req 14.11, 18.8). */
+/** Maximum simultaneous ambient effects per place. */
 export const MAX_AMBIENT_PER_PLACE = 4;
 
 export const WORLD_EFFECTS: readonly WorldEffect[] = [
-  { id: "creature-motion", places: ALL, kind: "data", field: "state, decayLevel", ambient: false, description: "Existing creature loops (excluded from the ambient cap by Req 18.8)" },
+  { id: "creature-motion", places: ALL, kind: "data", field: "state, decayLevel", ambient: false, description: "Existing creature loops (excluded from the ambient cap)" },
   { id: "moon-glow", places: ["sky"], kind: "data", field: "moonTreatment", ambient: false, description: "Moon glow reflects overall graveyard health" },
   { id: "ghost-rim-glow", places: ["sky"], kind: "data", field: "daysQuiet", ambient: false, description: "Ghost rim light strength follows recency" },
   { id: "ghost-lantern", places: ["sky"], kind: "data", field: "decayLevel", ambient: false, description: "Ghost lantern tag brightness follows decay level" },

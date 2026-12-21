@@ -9,25 +9,25 @@
  * brightness plus a faint warm tint. This overlay paints that effect and
  * nothing else — it is a `pointer-events: none` layer in the lantern band
  * (z 35), BELOW all chrome (header / chips / pager at z 40+), so it dims only
- * the scene and creatures and never the controls (Req 3.1, 3.8, 7.5).
+ * the scene and creatures and never the controls.
  *
  * How it works:
  *
  *   - **Lights-on → nothing.** When `theme` is "day" the component renders
- *     `null`: no lantern, no vignette (Req 3.7).
+ *     `null`: no lantern, no vignette.
  *   - **Lantern vs static vignette** is chosen by the SAME media query the
  *     parallax hook uses, `(hover: hover) and (pointer: fine)`. A fine pointer
  *     with hover gets the pointer-following lantern; a coarse / no-hover device
  *     (touch) gets a single static soft vignette instead, since there is no
- *     hovering pointer to track (Req 3.6).
+ *     hovering pointer to track.
  *   - **The lantern** is a full-cover layer whose background is a PLAIN
  *     `radial-gradient` centred on two CSS vars `--lx` / `--ly` (written
  *     imperatively). It goes from a transparent warm centre inside ~300px to
  *     roughly `rgba(0,0,0,0.5)` outside, so the scene inside the pool reads at
  *     full brightness (plus a faint warm tint) while the scene outside is
  *     dimmed to ~45–55%. The dimming is achieved PURELY by the ~0.5-alpha black
- *     of the gradient — there is **no** `mix-blend-mode` (Req 3.1).
- *   - **Pointer tracking (Req 3.2).** A `pointermove` listener reuses the same
+ *     of the gradient — there is **no** `mix-blend-mode`.
+ *   - **Pointer tracking.** A `pointermove` listener reuses the same
  *     rAF-coalescing strategy as `useParallax`: it stashes the latest event and
  *     schedules exactly one `requestAnimationFrame` tick, which writes `--lx` /
  *     `--ly` in pixels relative to the overlay box. A burst of moves collapses
@@ -36,10 +36,10 @@
  *     light centre eases smoothly back to the scene centre: `--lx` / `--ly`
  *     transition back to `50%` / `50%` via a CSS transition on those vars,
  *     rather than being left where the pointer exited.
- *   - **Keyboard focus (Req 3.4).** A `focusin` listener reads the focused
+ *   - **Keyboard focus.** A `focusin` listener reads the focused
  *     creature's `getBoundingClientRect()` centre and writes it to `--lx` /
  *     `--ly`, moving the pool to the focused creature.
- *   - **Flicker (Req 3.3 / 3.5).** When `reducedMotion` is inactive the overlay
+ *   - **Flicker.** When `reducedMotion` is inactive the overlay
  *     carries the `.lantern-flicker` class (a ≤±10% opacity loop defined in
  *     `app/globals.css`). When `reducedMotion` is active the class is omitted
  *     and the light holds steady.
@@ -48,8 +48,6 @@
  * guarded so the component renders inert during SSR (and on hosts missing any
  * of them, where it falls back to the static vignette). Listeners and any
  * pending frame are cleaned up on unmount.
- *
- * Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 7.5
  */
 
 import {
@@ -63,13 +61,13 @@ import type { Theme } from "@/lib/theme-art";
 export interface LanternCursorProps {
   /**
    * The scene theme. In `"day"` the overlay renders nothing — no lantern, no
-   * vignette (Req 3.7).
+   * vignette.
    */
   theme: Theme;
   /**
    * Mirror of `SceneView`'s reduced-motion state. When `true` the lantern holds
-   * steady (no flicker, Req 3.5); when `false` the `.lantern-flicker` loop runs
-   * (Req 3.3).
+   * steady; when `false` the `.lantern-flicker` loop runs
+   *.
    */
   reducedMotion: boolean;
 }
@@ -77,11 +75,11 @@ export interface LanternCursorProps {
 /** The media query gating the pointer-following lantern: a fine pointer with
  *  hover. Identical to the query `useParallax` uses, so fine+hover devices get
  *  lantern + parallax while coarse / no-hover devices get the static vignette
- *  (Req 3.6). */
+ *. */
 const FINE_POINTER_QUERY = "(hover: hover) and (pointer: fine)";
 
 /**
- * The warm light radius, in pixels (Req 3.1: 300px ±30px). The gradient reads
+ * The warm light radius, in pixels. The gradient reads
  * as transparent (full brightness) out to roughly this radius, then ramps to
  * ~0.5-alpha black beyond it.
  */
@@ -186,7 +184,7 @@ export default function LanternCursor({
     };
 
     // Keyboard focus moves the pool to the focused creature's bounding-box
-    // centre (Req 3.4). We follow any focused element inside the scene root; the
+    // centre. We follow any focused element inside the scene root; the
     // creatures are the focusable targets in the scene.
     const onFocusIn = (event: FocusEvent): void => {
       const target = event.target;
@@ -216,13 +214,13 @@ export default function LanternCursor({
     };
   }, [isDay, isFinePointer]);
 
-  // Day: no lantern, no vignette (Req 3.7).
+  // Day: no lantern, no vignette.
   if (isDay) {
     return null;
   }
 
   // Coarse / no-hover (or SSR): a single static soft vignette — no pointer
-  // tracking, since there is no hovering pointer to follow (Req 3.6). The
+  // tracking, since there is no hovering pointer to follow. The
   // vignette dims the edges toward ~45–55% with the same ~0.5-alpha black, and
   // is pointer-events-none like the lantern.
   if (!isFinePointer) {
@@ -233,7 +231,7 @@ export default function LanternCursor({
         className="pointer-events-none absolute inset-0 z-[35]"
         style={{
           background:
-            "radial-gradient(circle at 50% 42%, transparent 0%, transparent 45%, rgba(0,0,0,0.5) 100%)",
+            "radial-gradient(ellipse 80% 75% at 50% 45%, transparent 0%, transparent 55%, rgba(0,0,0,0.28) 100%)",
         }}
       />
     );
@@ -242,16 +240,16 @@ export default function LanternCursor({
   // Lights-off + fine pointer: the pointer-following lantern. A PLAIN
   // radial-gradient centred on `--lx` / `--ly` (defaulting to the scene centre),
   // transparent warm centre out to ~300px, ramping to ~0.5-alpha black outside.
-  // No `mix-blend-mode` (Req 3.1). `--lx` / `--ly` transition so pointerleave
+  // No `mix-blend-mode`. `--lx` / `--ly` transition so pointerleave
   // eases the light home. The `.lantern-flicker` class runs only when motion is
-  // allowed (Req 3.3 / 3.5).
+  // allowed.
   const lanternStyle: CSSProperties = {
     // Defaults so the first paint (before any pointermove) and the eased-home
     // state both centre the pool.
     ["--lx" as string]: "50%",
     ["--ly" as string]: "50%",
-    background: `radial-gradient(circle ${LANTERN_RADIUS_PX}px at var(--lx) var(--ly), rgba(255,214,150,0.08) 0%, rgba(255,214,150,0.04) 55%, transparent 72%, rgba(0,0,0,0.5) 100%)`,
-    // Ease the light centre home on pointerleave (Req: eases back to 50%/50%).
+    background: `radial-gradient(circle ${LANTERN_RADIUS_PX * 2}px at var(--lx) var(--ly), rgba(255,214,150,0.07) 0%, rgba(255,214,150,0.03) 30%, transparent 55%, rgba(0,0,0,0.18) 100%)`,
+    // Ease the light centre home on pointerleave.
     transition: "--lx 320ms ease-out, --ly 320ms ease-out",
   };
 

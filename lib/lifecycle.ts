@@ -4,7 +4,7 @@
  *
  * `LIFECYCLE_CONFIG` is the single source of truth for every threshold in the
  * classification system. No magic numbers may appear elsewhere in the codebase;
- * all thresholds are read from this object (Requirements 3.14, 5.4).
+ * all thresholds are read from this object.
  *
  * The pure classification engine (`daysQuiet` and `classify`) lives at the
  * bottom of this module, below the config constant and shared type
@@ -79,7 +79,7 @@ export interface Classification {
 }
 
 // ---------------------------------------------------------------------------
-// Pure classification engine (Requirements 3.1-3.14, 4.1-4.6)
+// Pure classification engine
 // ---------------------------------------------------------------------------
 
 /**
@@ -128,10 +128,10 @@ function daysBetween(from: string, to: string): number | null {
  * Computes `days_quiet` for a repository: `max(0, floor((now - base) / 1 day))`
  * where `base` is `pushedAt` when present and parseable, otherwise `createdAt`.
  * An unparseable `createdAt` (and no usable `pushedAt`) yields 0. The result is
- * always a non-negative integer and never `NaN` (Requirement 4.1).
+ * always a non-negative integer and never `NaN`.
  *
  * `now` is an explicit ISO 8601 parameter; the system clock is never read
- * (Requirement 3.13).
+ *.
  */
 export function daysQuiet(
   repo: Pick<RepoFacts, "pushedAt" | "createdAt">,
@@ -167,11 +167,11 @@ function decayLevelFor(value: number, bounds: readonly number[]): number {
  * Classifies a repository into exactly one lifecycle state with a decay level
  * where applicable, honoring an optional per-repo override.
  *
- * The ten precedence rules of Requirement 3 are evaluated in order with early
+ * The ten precedence rules are evaluated in order with early
  * returns. Rules 3 and 5 clear a `revived` override and fall through to the
  * archived rule as if no override were set. `now` is an explicit ISO 8601
- * parameter (Requirement 3.13); all thresholds come from `LIFECYCLE_CONFIG`
- * (Requirement 3.14). The function is total: no input throws or yields `NaN`.
+ * parameter; all thresholds come from `LIFECYCLE_CONFIG`
+ *. The function is total: no input throws or yields `NaN`.
  */
 export function classify(
   repo: RepoFacts,

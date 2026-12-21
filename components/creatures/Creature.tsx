@@ -19,8 +19,6 @@
  * `ghost-2`, `tomb-arch-fresh`, `coffin`) and the painted assets live in
  * `public/art/<basename>.webp` (see the existing files under `public/art`), so
  * the image src is `/art/${basename}.webp`.
- *
- * Requirements: 4.1, 6.8, 9.1, 9.2, 9.3, 9.4
  */
 
 import Image from "next/image";
@@ -44,7 +42,7 @@ import {
 } from "@/lib/scene-view";
 
 /** Intrinsic pixel box the creature art is drawn into before layout scaling. */
-const CREATURE_ART_SIZE = 140;
+const CREATURE_ART_SIZE = 164;
 
 /**
  * Decorative art box (px), sized per the estate-map canvas: the "at rest"
@@ -116,10 +114,10 @@ export interface CreatureProps {
 /**
  * Focusable `<button>` shell for a single creature. Renders the state's art via
  * `creatureImage`, applies the deterministic `animationDelay(row.name)` stagger
- * so no two creatures in a zone start their cycle together (Req 6.8), exposes
- * `creatureAccessibleName(row)` as the accessible name (Req 9.1/9.2), and
+ * so no two creatures in a zone start their cycle together, exposes
+ * `creatureAccessibleName(row)` as the accessible name, and
  * raises selection on click and on Enter/Space (Space prevents the default page
- * scroll). A `candle-400` focus ring marks the focused creature (Req 9.4).
+ * scroll). A `candle-400` focus ring marks the focused creature.
  */
 export default function Creature({
   row,
@@ -144,7 +142,7 @@ export default function Creature({
   const [failedSprite, setFailedSprite] = useState<string | null>(null);
   const basename = creatureImage(row.state, row.decayLevel);
   const accessibleName = creatureAccessibleName(row);
-  // Deterministic, name-stable stagger in seconds (Req 6.8).
+  // Deterministic, name-stable stagger in seconds.
   const delaySeconds = animationDelay(row.name);
 
   const activate = useCallback(() => {
@@ -155,7 +153,7 @@ export default function Creature({
     (event: KeyboardEvent<HTMLButtonElement>) => {
       // A native button already fires click on Enter/Space, but we handle the
       // keys explicitly so selection is raised consistently and Space never
-      // scrolls the page out from under the scene (Req 9 interaction).
+      // scrolls the page out from under the scene.
       if (event.key === "Enter" || event.key === " " || event.key === "Spacebar") {
         event.preventDefault();
         activate();
@@ -169,15 +167,29 @@ export default function Creature({
   // decorative path draws a smaller box so the estate-map representatives read
   // as the small markers the canvas calls for (tombstones/coffins smallest).
   const artSize =
-    size ?? (decorative ? decorativeArtSize(row.state) : CREATURE_ART_SIZE);
+    size ??
+    (decorative
+      ? decorativeArtSize(row.state)
+      : row.state === "coffin"
+        ? Math.round(CREATURE_ART_SIZE * 1.3)
+        : CREATURE_ART_SIZE);
   const sprite = theme === "day" ? daySprite(row.state) : null;
   const useSprite = sprite !== null && failedSprite !== sprite;
   const src = useSprite ? sprite : themeArt(theme, `/art/${basename}.webp`);
   // Day sprites carry no decay: no decay motion class, no decay filter
   // layers, fixed opacity. Night is unchanged.
+  // World-mode day sprites fill their slot so sprite and plaque share one
+  // center line; night output carries none of these hooks.
+  const anchorSprite = size !== undefined && useSprite && !decorative;
   const inner = (
     <span
-      className={useSprite ? undefined : animationClassName}
+      className={
+        useSprite
+          ? anchorSprite
+            ? "day-sprite-box"
+            : undefined
+          : animationClassName
+      }
       data-day-sprite={useSprite ? "true" : undefined}
       style={{
         animationDelay: `${delaySeconds}s`,
@@ -192,7 +204,11 @@ export default function Creature({
         width={artSize}
         height={artSize}
         draggable={false}
-        className="pointer-events-none select-none"
+        className={
+          anchorSprite
+            ? "pointer-events-none select-none day-sprite-img"
+            : "pointer-events-none select-none"
+        }
         onError={useSprite ? () => setFailedSprite(sprite) : undefined}
       />
       {useSprite ? null : children}
@@ -245,15 +261,18 @@ export default function Creature({
         // Reset the native button chrome; the creature art is the visual.
         "group relative cursor-pointer border-0 bg-transparent p-0",
         // Hover/focus lean + glow transition, kept fast (<=200ms) and
-        // translation-free so it satisfies Req 9.3. Concrete creatures layer
+        // translation-free so it satisfies. Concrete creatures layer
         // their own motion on the inner wrapper.
         "transition-[transform,filter] duration-200 ease-out",
         "motion-safe:hover:rotate-2 motion-safe:focus-visible:rotate-2",
         "hover:drop-shadow-[0_0_12px_var(--color-candle-400)] focus-visible:drop-shadow-[0_0_12px_var(--color-candle-400)]",
         // Candle-400 focus ring, >=2px, continuously visible while focused
-        // (Req 9.4). No hardcoded hex — the ring color is the candle token.
+        //. No hardcoded hex — the ring color is the candle token.
         "outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-candle-400)] focus-visible:ring-offset-0",
-      ].join(" ")}
+        anchorSprite ? "day-sprite-anchor" : "",
+      ]
+        .filter(Boolean)
+        .join(" ")}
     >
       {shadow}
       {inner}

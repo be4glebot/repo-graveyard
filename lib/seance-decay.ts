@@ -1,5 +1,5 @@
 /**
- * Decay profiles for the Séance spirit transcript (Requirements 11.7, 12.1-12.8).
+ * Decay profiles for the Séance spirit transcript.
  * Pure and client-safe: no I/O, no randomness, no clock.
  *
  * Colour values are token names from app/globals.css, never literals.

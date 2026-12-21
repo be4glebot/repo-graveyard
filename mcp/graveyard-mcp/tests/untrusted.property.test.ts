@@ -276,7 +276,7 @@ describe("Property 11: untrusted text stays inert and after the notice", () => {
             DATA_NOTICE,
             `Repository: ${OWNER}/${REPO}`,
             "REVIVAL.md",
-            "Kiro prompt",
+            "Claude Code prompt",
           ]);
         } else {
           expect(outside).toHaveLength(5);

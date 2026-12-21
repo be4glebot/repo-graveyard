@@ -1,0 +1,417 @@
+/* Lights-off cutscene, travel and fog (owned by the transitions rework).
+   Everything animated here is transform / opacity, except the two short
+   radial-mask irises of the lights cutscene, which run for < 1 s. */
+
+/* ---- Registered properties (so masks and fades interpolate) ------------- */
+@property --tt-r {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --travel-others-fade {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+@property --travel-chrome-fade {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+
+/* ---- Loop pause (useLoopPause) ------------------------------------------ */
+[data-loops="paused"],
+[data-loops="paused"] * {
+  animation-play-state: paused !important;
+}
+
+/* ==========================================================================
+   Fog (FogVolume): soft procedural noise strips, transform-only drift.
+   ========================================================================== */
+.rg-fog {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+  animation: rg-fog-in 1.8s var(--ease-out-expo) both;
+}
+.rg-fog__strip {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: calc(100% + var(--fog-w));
+  background-repeat: repeat-x;
+  background-size: var(--fog-w) 100%;
+  will-change: transform;
+  animation: rg-fog-drift var(--fog-dur) linear infinite;
+}
+.rg-fog__strip[data-reverse="true"] {
+  animation-direction: reverse;
+}
+.rg-fog[data-still="true"] .rg-fog__strip {
+  animation: none;
+  will-change: auto;
+}
+@keyframes rg-fog-drift {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(calc(-1 * var(--fog-w)), 0, 0);
+  }
+}
+@keyframes rg-fog-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rg-fog,
+  .rg-fog__strip {
+    animation: none !important;
+  }
+}
+
+/* ==========================================================================
+   Atmosphere: bats (transform-only) and sky-band lightning.
+   ========================================================================== */
+.rg-bat {
+  transform-origin: center;
+  animation: rg-bat-glide 19s ease-in-out infinite;
+  will-change: transform;
+}
+.rg-bat > svg {
+  display: block;
+  transform-origin: 50% 40%;
+  animation: rg-bat-flap 0.42s ease-in-out infinite alternate;
+}
+@keyframes rg-bat-glide {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(var(--bat-scale, 1));
+  }
+  30% {
+    transform: translate3d(34px, -10px, 0) scale(var(--bat-scale, 1));
+  }
+  55% {
+    transform: translate3d(62px, 4px, 0) scale(var(--bat-scale, 1));
+  }
+  80% {
+    transform: translate3d(22px, 12px, 0) scale(var(--bat-scale, 1));
+  }
+}
+@keyframes rg-bat-flap {
+  from {
+    transform: scaleY(1);
+  }
+  to {
+    transform: scaleY(0.45);
+  }
+}
+
+.rg-lightning {
+  height: 48%;
+  opacity: 0;
+  background: radial-gradient(
+    70% 85% at var(--bolt-x, 60%) 0%,
+    rgba(207, 214, 255, 0.95) 0%,
+    rgba(160, 172, 230, 0.45) 45%,
+    transparent 100%
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rg-bat,
+  .rg-bat > svg {
+    animation: none !important;
+  }
+  .rg-lightning {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   Lights cutscene (ThemeTransition). Beats switch at plan boundaries; every
+   beat's motion is one CSS animation. Origin --ox/--oy = moon centre (px).
+   ========================================================================== */
+.rg-tt {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  overflow: hidden;
+  cursor: pointer;
+  --ox: 76vw;
+  --oy: 14vh;
+}
+.rg-tt > div {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Warm-to-cold grade: a cool multiply that drains the daylight. */
+.rg-tt__grade {
+  background: linear-gradient(180deg, #5d6584 0%, #363b55 55%, #1f2131 100%);
+  mix-blend-mode: multiply;
+  animation: rg-tt-grade 420ms cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+@keyframes rg-tt-grade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 0.85;
+  }
+}
+
+/* The shade: dims, falters twice (shallow dips, never brighter than the
+   dimmed scene was a moment before), then goes dark. */
+.rg-tt__shade {
+  background: radial-gradient(130% 110% at var(--ox) var(--oy), #0b0b14 0%, #050509 70%);
+  opacity: 0;
+}
+.rg-tt__shade[data-beat="lights-dim"] {
+  animation: rg-tt-dim 420ms cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+.rg-tt__shade[data-beat="lamps-falter"] {
+  animation: rg-tt-falter 280ms linear both;
+}
+.rg-tt__shade[data-beat="dark"] {
+  animation: rg-tt-dark 110ms cubic-bezier(0.55, 0, 1, 0.45) both;
+}
+@keyframes rg-tt-dim {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 0.34;
+  }
+}
+@keyframes rg-tt-falter {
+  0% {
+    opacity: 0.34;
+  }
+  22% {
+    opacity: 0.62;
+  }
+  42% {
+    opacity: 0.44;
+  }
+  70% {
+    opacity: 0.72;
+  }
+  100% {
+    opacity: 0.58;
+  }
+}
+@keyframes rg-tt-dark {
+  from {
+    opacity: 0.58;
+  }
+  to {
+    opacity: 0.99;
+  }
+}
+
+/* In the dark: a faint cold halo where the moon is about to be. */
+.rg-tt__glow {
+  background: radial-gradient(
+    circle at var(--ox) var(--oy),
+    rgba(196, 206, 255, 0.16) 0,
+    rgba(150, 165, 230, 0.06) 9vmax,
+    transparent 22vmax
+  );
+  animation: rg-tt-fade-in 160ms ease-out both;
+}
+@keyframes rg-tt-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Moonrise: the dark lifts through a soft iris that opens from the moon. */
+.rg-tt__veil {
+  background: #050509;
+  opacity: 0.99;
+  --tt-r: -14vmax;
+  -webkit-mask-image: radial-gradient(
+    circle at var(--ox) var(--oy),
+    transparent var(--tt-r),
+    #000 calc(var(--tt-r) + 30vmax)
+  );
+  mask-image: radial-gradient(
+    circle at var(--ox) var(--oy),
+    transparent var(--tt-r),
+    #000 calc(var(--tt-r) + 30vmax)
+  );
+  animation: rg-tt-iris 640ms cubic-bezier(0.33, 0, 0.2, 1) both;
+}
+@keyframes rg-tt-iris {
+  from {
+    --tt-r: -14vmax;
+  }
+  to {
+    --tt-r: 150vmax;
+  }
+}
+/* Moonlight floods out ahead of the iris, then settles. */
+.rg-tt__bloom {
+  background: radial-gradient(
+    circle at var(--ox) var(--oy),
+    rgba(200, 212, 255, 0.2) 0,
+    rgba(160, 176, 240, 0.08) 18vmax,
+    transparent 55vmax
+  );
+  animation: rg-tt-bloom 640ms ease-out both;
+}
+@keyframes rg-tt-bloom {
+  0% {
+    opacity: 1;
+  }
+  45% {
+    opacity: 0.8;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Lights on: a warm dawn wash grows from the moon's slot, then lifts. */
+.rg-tt__dawn {
+  background: radial-gradient(
+    circle at var(--ox) var(--oy),
+    #fff6e0 0%,
+    #f6dca4 28%,
+    #e7bd7c 70%,
+    #d9a868 100%
+  );
+  --tt-r: 150vmax;
+  -webkit-mask-image: radial-gradient(
+    circle at var(--ox) var(--oy),
+    #000 var(--tt-r),
+    transparent calc(var(--tt-r) + 26vmax)
+  );
+  mask-image: radial-gradient(
+    circle at var(--ox) var(--oy),
+    #000 var(--tt-r),
+    transparent calc(var(--tt-r) + 26vmax)
+  );
+}
+.rg-tt__dawn[data-beat="dawn-wash"] {
+  animation: rg-tt-dawn 380ms cubic-bezier(0.55, 0, 0.6, 1) both;
+}
+.rg-tt__dawn[data-beat="day-appear"] {
+  animation: rg-tt-lift 520ms cubic-bezier(0.45, 0, 0.25, 1) both;
+}
+@keyframes rg-tt-dawn {
+  from {
+    --tt-r: -26vmax;
+    opacity: 0.55;
+  }
+  to {
+    --tt-r: 150vmax;
+    opacity: 1;
+  }
+}
+@keyframes rg-tt-lift {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* Reduced motion: one 200 ms crossfade through the target's base colour. */
+.rg-tt__xfade {
+  background: #08080d;
+  animation: rg-tt-xfade 200ms linear both;
+}
+.rg-tt[data-direction="to-day"] .rg-tt__xfade {
+  background: #efe3c8;
+}
+@keyframes rg-tt-xfade {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* ==========================================================================
+   Travel (TravelStage): vignette + one fog wisp sweeping across. The scene
+   itself is animated on the stage element with Web Animations.
+   ========================================================================== */
+.rg-travel {
+  position: fixed;
+  inset: 0;
+  z-index: 39; /* over the scene, under the footer (40) and header (50) */
+  pointer-events: none;
+  overflow: hidden;
+}
+.rg-travel__veil {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at var(--vx, 50%) var(--vy, 50%),
+    rgba(6, 5, 9, 0) 0,
+    rgba(6, 5, 9, 0.35) 16vmax,
+    rgba(6, 5, 9, 0.92) 42vmax,
+    #060509 70vmax
+  );
+  will-change: opacity;
+}
+.rg-travel[data-theme="day"] .rg-travel__veil {
+  background: radial-gradient(
+    circle at var(--vx, 50%) var(--vy, 50%),
+    rgba(40, 30, 18, 0) 0,
+    rgba(40, 30, 18, 0.3) 16vmax,
+    rgba(40, 30, 18, 0.85) 45vmax,
+    #2a1f14 72vmax
+  );
+}
+.rg-travel__mist {
+  position: absolute;
+  left: -30%;
+  right: -30%;
+  bottom: 0;
+  height: 70%;
+  background-repeat: repeat-x;
+  background-size: 1400px 100%;
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: rg-travel-mist 950ms cubic-bezier(0.45, 0, 0.55, 1) both;
+}
+.rg-travel__mist[data-direction="out"] {
+  animation-duration: 800ms;
+  animation-direction: reverse;
+}
+.rg-travel[data-theme="day"] .rg-travel__mist {
+  display: none;
+}
+@keyframes rg-travel-mist {
+  0% {
+    transform: translate3d(12%, 0, 0);
+    opacity: 0;
+  }
+  45% {
+    opacity: 0.42;
+  }
+  100% {
+    transform: translate3d(-12%, 0, 0);
+    opacity: 0;
+  }
+}
+
+/* The place heading takes focus from script on arrival: no ring for that.
+   It is not in the tab order, so keyboard users never land on it by Tab. */
+[data-testid="place-heading"][tabindex="-1"]:focus,
+[data-testid="place-heading"][tabindex="-1"]:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}

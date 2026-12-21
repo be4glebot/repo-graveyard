@@ -42,7 +42,7 @@ const scenario = fc
   })
   .chain(({ width, height }) =>
     fc
-      .array(placement, { minLength: 0, maxLength: compactPlotSize(width) })
+      .array(placement, { minLength: 0, maxLength: compactPlotSize(width, height) })
       .map((placements) => ({ width, height, placements })),
   );
 

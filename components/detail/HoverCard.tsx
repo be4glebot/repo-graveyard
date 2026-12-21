@@ -1,5 +1,5 @@
 /**
- * Hover card content (Req 3.1-3.8, 12.4).
+ * Hover card content.
  *
  * Presentational and pure: positioning, portal and open/close state live in
  * HoverCardLayer. In non-interactive (keyboard-focus tooltip) mode it renders

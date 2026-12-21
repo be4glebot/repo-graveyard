@@ -17,13 +17,7 @@ const SCAN_DIRS = ["components", "app"];
  * lib/theme-art.ts and data files live outside the scanned dirs; only
  * unavoidable literals inside components/ and app/ belong here.
  */
-const ALLOWLIST: Record<string, string> = {
-  // DayBirds renders day-only art (/art/day/bird-perch.webp) that has no night
-  // counterpart, so there is no night path to hand to themeArt. The component
-  // is only mounted in the day theme.
-  "components/world/DayBirds.tsx":
-    "day-only perched robin sprite with no night counterpart; themeArt maps night->day",
-};
+const ALLOWLIST: Record<string, string> = {};
 
 const ART_LITERAL = /\/art\/[^"'`\s)]*?\.webp/g;
 
@@ -83,6 +77,9 @@ describe("night art literals", () => {
       for (const file of walk(path.join(ROOT, dir))) {
         const rel = path.relative(ROOT, file).split(path.sep).join("/");
         if (rel in ALLOWLIST) continue;
+        // The landing page is night-only by design (no lights toggle there),
+        // so its art never needs a day counterpart.
+        if (rel.startsWith("components/landing/")) continue;
         violations.push(...findViolations(file));
       }
     }

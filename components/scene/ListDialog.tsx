@@ -5,8 +5,6 @@
  * as an accessible modal. Controlled by the parent (Header), which keeps the
  * scene mounted behind it. Focus moves in on open, Tab wraps inside, Escape
  * closes, and focus restoration is left to the parent's opener ref.
- *
- * Requirements: 5.3, 5.5, 5.6
  */
 
 import { useEffect, useId, useRef } from "react";
@@ -26,8 +24,7 @@ export interface ListDialogProps {
 const FOCUSABLE =
   'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
 
-const CLOSE_CLASS =
-  "seance-focus min-h-[44px] shrink-0 cursor-pointer rounded-sm border border-ink-400 bg-paper-100 px-3 py-2 font-heading text-[13px] uppercase tracking-[0.08em] text-ink-900 hover:bg-ink-tag-bg motion-safe:transition-colors";
+const CLOSE_CLASS = "ui-btn ui-btn-ghost shrink-0";
 
 function ListDialogBody({ onClose, rows, username }: Omit<ListDialogProps, "open">) {
   const { theme } = useTheme();
@@ -94,12 +91,12 @@ function ListDialogBody({ onClose, rows, username }: Omit<ListDialogProps, "open
     <div
       ref={rootRef}
       data-theme={theme}
-      className="day-panel fixed inset-0 z-[80] flex items-start justify-center overflow-y-auto p-3 sm:items-center sm:p-6"
+      className="fixed inset-0 z-[80] flex items-start justify-center overflow-y-auto p-3 sm:items-center sm:p-6"
     >
       <div
         aria-hidden="true"
         data-testid="list-backdrop"
-        className="day-backdrop fixed inset-0 bg-night-950/80"
+        className="fixed inset-0 bg-[color:var(--color-scrim)] backdrop-blur-[3px]"
         onClick={() => onClose()}
       />
       <div
@@ -107,15 +104,18 @@ function ListDialogBody({ onClose, rows, username }: Omit<ListDialogProps, "open
         role="dialog"
         aria-modal="true"
         aria-labelledby={headingId}
-        className="relative my-auto max-h-[90vh] w-full max-w-[860px] overflow-y-auto rounded-sm border border-paper-border bg-paper-200 p-4 text-ink-900 sm:p-6"
+        className="ui-surface relative my-auto max-h-[90vh] w-full max-w-[860px] overflow-y-auto p-5 shadow-2xl sm:p-7"
       >
         <div className="flex items-start justify-between gap-3">
-          <h2
-            id={headingId}
-            className="m-0 font-heading text-[18px] uppercase tracking-[0.08em]"
-          >
-            Every project, all in one place
-          </h2>
+          <div>
+            <p className="ui-eyebrow">The register</p>
+            <h2 id={headingId} className="m-0 mt-1 font-heading text-2xl font-semibold tracking-[0.04em] text-bone">
+              {username ? `Every project ${username} left behind` : "Every project, all in one place"}
+            </h2>
+            <p className="mt-1 font-ui text-sm text-ash">
+              {rows.length} {rows.length === 1 ? "repository" : "repositories"}, most recently touched first.
+            </p>
+          </div>
           <button
             ref={closeRef}
             type="button"
@@ -125,7 +125,7 @@ function ListDialogBody({ onClose, rows, username }: Omit<ListDialogProps, "open
             Close
           </button>
         </div>
-        <div className="mt-4">
+        <div className="mt-5">
           <LightsOnTable rows={rows} username={username} />
         </div>
       </div>

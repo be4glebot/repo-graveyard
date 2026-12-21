@@ -119,7 +119,8 @@ export function useSeance({
             body: JSON.stringify({ owner: cur.owner, repo: cur.repo }),
             signal: controller.signal,
           });
-          if (!res.ok) throw new Error("bad status");
+          // 429 still carries a typed "veil"/"weak" outcome body.
+          if (!res.ok && res.status !== 429) throw new Error("bad status");
           const parsed = seanceResponseSchema.safeParse(await res.json());
           if (!parsed.success) throw new Error("bad response");
           if (!cancelled) {

@@ -1,7 +1,7 @@
 import fc from "fast-check";
 import type { SeanceResult } from "@/lib/seance-schema";
 
-// Shared generators for the Revive in Kiro property tests.
+// Shared generators for the revive property tests.
 // `validSeanceResult` lives in ./seance-arbitraries and is re-exported here
 // so the revive tests have one import point.
 export { validSeanceResult } from "./seance-arbitraries";

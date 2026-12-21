@@ -39,10 +39,11 @@ const STATES = ["ghost", "risen", "zombie", "tombstone", "coffin"] as const;
 
 describe("BADGE_PALETTE", () => {
   const theme = themeBlocks(
-    readFileSync(join(process.cwd(), "app", "globals.css"), "utf8"),
+    readFileSync(join(process.cwd(), "app", "globals.css"), "utf8") +
+      readFileSync(join(process.cwd(), "app", "styles", "tokens.css"), "utf8"),
   );
 
-  it("only uses hex values defined in the @theme block of globals.css", () => {
+  it("only uses hex values defined in a design-token @theme block", () => {
     for (const [key, c] of Object.entries(BADGE_PALETTE)) {
       expect(theme, `${key} fill ${c.fill}`).toContain(c.fill.toLowerCase());
       expect(theme, `${key} text ${c.text}`).toContain(c.text.toLowerCase());

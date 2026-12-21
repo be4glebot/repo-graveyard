@@ -1,7 +1,7 @@
 // Feature: revive-in-kiro, Property 1: Builders are deterministic
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
-import { buildKiroPrompt, buildReviveBrief } from "@/lib/revive-brief";
+import { buildClaudePrompt, buildReviveBrief } from "@/lib/revive-brief";
 import { facts, hostileResult, oversizeFacts, oversizeResult, validSeanceResult } from "./revive-arbitraries";
 
 const inputs = fc.oneof(
@@ -21,7 +21,7 @@ describe("Property 1: builders are deterministic", () => {
         const factsClone = { ...f };
 
         expect(buildReviveBrief(resultClone, factsClone)).toBe(buildReviveBrief(result, f));
-        expect(buildKiroPrompt(structuredClone(result), { ...f })).toBe(buildKiroPrompt(result, f));
+        expect(buildClaudePrompt(structuredClone(result), { ...f })).toBe(buildClaudePrompt(result, f));
       }),
       { numRuns: 100 },
     );

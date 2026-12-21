@@ -3,7 +3,7 @@
  *
  * Renders the boards' `.plq` bevelled-iron slab — exactly one Cinzel name line
  * (`.plq b`) and exactly one monospace sub-line (`.plq i`) — for a single
- * creature (Req 7.4). It is the `DepthScatter` plaque-layer unit: one `Plaque`
+ * creature. It is the `DepthScatter` plaque-layer unit: one `Plaque`
  * sits above every creature (CHANGE 4), and because a plaque is never mirrored
  * even when its creature image is flipped, names always read left-to-right.
  *
@@ -21,8 +21,6 @@
  *
  * Pure and side-effect free: no clock, no DOM reads, no state. Shareable by
  * server and client code.
- *
- * Requirements: 7.4, 5.11
  */
 
 import { PLAQUE_W } from "@/lib/estate-view";
@@ -46,7 +44,7 @@ export default function Plaque({ name, sub, scale = 1, widthPx }: PlaqueProps) {
   // A non-finite or non-positive scale collapses to 1 so the plaque is always
   // laid out at a sensible, well-defined size.
   const s = Number.isFinite(scale) && scale > 0 ? scale : 1;
-  // PLAQUE_W is the single source of truth for the fixed max width (Req 7.4);
+  // PLAQUE_W is the single source of truth for the fixed max width;
   // the plaque never renders wider than this at scale 1, so the scatter
   // no-overlap guarantee derived from PLAQUE_W holds for any name length.
   const maxWidth = PLAQUE_W * s;

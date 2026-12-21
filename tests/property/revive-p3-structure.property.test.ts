@@ -28,7 +28,7 @@ describe("Property 3: fixed brief structure", () => {
           `## ${causeHeading(f.state)}`,
           "## Unfinished business",
           "## First step",
-          "## How to use this in Kiro",
+          "## How to use this with Claude Code",
         ]);
         expect(lines.filter((l) => SETEXT.test(l))).toHaveLength(0);
 
@@ -45,7 +45,7 @@ describe("Property 3: fixed brief structure", () => {
           cause: lines.indexOf(`## ${causeHeading(f.state)}`),
           items: lines.indexOf("## Unfinished business"),
           first: lines.indexOf("## First step"),
-          how: lines.indexOf("## How to use this in Kiro"),
+          how: lines.indexOf("## How to use this with Claude Code"),
         };
         expect(idx.title).toBe(0);
         const order = [idx.title, idx.link, idx.state, idx.cause, idx.items, idx.first, idx.how];
@@ -59,10 +59,14 @@ describe("Property 3: fixed brief structure", () => {
           return m ? [Number(m[1])] : [];
         });
         expect(itemNumbers).toEqual(itemNumbers.map((_, i) => i + 1));
+        // Plus one more notice fencing the first step, which is model text.
         const noticeIdx = lines.flatMap((l, i) => (l.trim() === DATA_NOTICE ? [i] : []));
-        expect(noticeIdx).toHaveLength(itemNumbers.length);
-        expect(text.split(DATA_NOTICE).length - 1).toBe(itemNumbers.length);
-        for (const i of noticeIdx) {
+        expect(noticeIdx).toHaveLength(itemNumbers.length + 1);
+        expect(text.split(DATA_NOTICE).length - 1).toBe(itemNumbers.length + 1);
+        const firstStepNotice = noticeIdx[noticeIdx.length - 1];
+        expect(firstStepNotice).toBeGreaterThan(idx.first);
+        expect(lines[firstStepNotice + 1].trimStart().startsWith("> ")).toBe(true);
+        for (const i of noticeIdx.slice(0, -1)) {
           expect(lines[i + 1].trimStart().startsWith("> Evidence: ")).toBe(true);
         }
 

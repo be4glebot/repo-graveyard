@@ -2,9 +2,9 @@
  * The moon: a code-drawn disc whose treatment encodes overall graveyard health.
  *
  * The moon is drawn entirely in code and positioned over the Parallax_Backdrop
- * (Req 3.1). Its treatment is decided by the pure `moonTreatment(rows)`
+ *. Its treatment is decided by the pure `moonTreatment(rows)`
  * view-model function: `"blood-red"` when the undead (zombie + risen) outnumber
- * the settled (ghost + tombstone), otherwise `"pale"` (Req 3.2). This component
+ * the settled (ghost + tombstone), otherwise `"pale"`. This component
  * recomputes no threshold of its own — it delegates the comparison to
  * `moonTreatment` and the per-state tallies to `summaryCounts`.
  *
@@ -19,8 +19,6 @@
  * `@theme` tokens (`--color-moon-pale`, `--color-moon-blood`,
  * `--color-moon-glow-pale`, `--color-moon-glow-blood`, `--color-moon-crater`);
  * no hardcoded hex appears here.
- *
- * Requirements: 3.1, 3.2
  */
 
 "use client";

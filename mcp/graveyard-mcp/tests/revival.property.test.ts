@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { buildKiroPrompt, buildReviveBrief, DATA_NOTICE } from "@/lib/revive-brief";
+import { buildClaudePrompt, buildReviveBrief, DATA_NOTICE } from "@/lib/revive-brief";
 import { seanceResponseSchema, type SeanceResult } from "@/lib/seance-schema";
 import { STATES, type State } from "../src/payload";
 import { createHarness } from "./harness";
@@ -69,12 +69,12 @@ async function brief(o: string, repo: string, st: State, result: SeanceResult): 
 
 // Feature: graveyard-mcp, Property 12: Revival output is embedded byte for byte
 describe("Property 12: revival output is embedded byte for byte", () => {
-  it("embeds buildReviveBrief and buildKiroPrompt verbatim in sufficiently long fences", async () => {
+  it("embeds buildReviveBrief and buildClaudePrompt verbatim in sufficiently long fences", async () => {
     await fc.assert(
       fc.asyncProperty(accepted, owner, repoName, state, async (result, o, repo, st) => {
         const facts = { owner: o, repo, state: st };
         const expectedBrief = buildReviveBrief(result, facts);
-        const expectedPrompt = buildKiroPrompt(result, facts);
+        const expectedPrompt = buildClaudePrompt(result, facts);
         const text = await brief(o, repo, st, result);
 
         const prefix = `# Revival brief\n${DATA_NOTICE}\nRepository: ${o}/${repo}\nREVIVAL.md\n`;
@@ -87,9 +87,9 @@ describe("Property 12: revival output is embedded byte for byte", () => {
         expect(fence1.length).toBeGreaterThanOrEqual(3);
         expect(fence1.length).toBeGreaterThan(longestRun(expectedBrief));
         const afterOpen1 = rest.slice(open1![0].length);
-        expect(afterOpen1.startsWith(`${expectedBrief}\n${fence1}\nKiro prompt\n`)).toBe(true);
+        expect(afterOpen1.startsWith(`${expectedBrief}\n${fence1}\nClaude Code prompt\n`)).toBe(true);
 
-        const afterBrief = afterOpen1.slice(`${expectedBrief}\n${fence1}\nKiro prompt\n`.length);
+        const afterBrief = afterOpen1.slice(`${expectedBrief}\n${fence1}\nClaude Code prompt\n`.length);
         const open2 = /^(`{3,})\n/.exec(afterBrief);
         expect(open2).not.toBeNull();
         const fence2 = open2![1]!;

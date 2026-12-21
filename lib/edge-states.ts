@@ -6,10 +6,14 @@
  * never blaming, and contains no digits (no hard-coded dates or day counts).
  */
 
+import { EDGE_DAY_COPY } from "@/lib/day-copy";
+import type { Theme } from "@/lib/theme-art";
+
 export type EdgeKind =
   | "not-found"
   | "rate-limited"
   | "server-error"
+  | "network"
   | "empty"
   | "app-not-found";
 
@@ -31,6 +35,10 @@ const EDGE_COPY: Readonly<Record<EdgeKind, EdgeCopy>> = {
     heading: "The spirits lost the thread",
     body: "Something went wrong while digging, and it was not your doing. Try again, or walk the Haunted Estate.",
   },
+  network: {
+    heading: "The spirits cannot reach GitHub",
+    body: "The road to GitHub is cut off right now, and it was not your doing. Try again in a moment, or walk the Haunted Estate.",
+  },
   empty: {
     heading: "Nothing buried here yet.",
     body: "The moon keeps watch over an empty cemetery.",
@@ -44,6 +52,24 @@ const EDGE_COPY: Readonly<Record<EdgeKind, EdgeCopy>> = {
 /** Static heading and body for an edge state. */
 export function edgeCopy(kind: EdgeKind): EdgeCopy {
   return EDGE_COPY[kind];
+}
+
+/** Edge copy for a theme. Night is `edgeCopy`; day swaps the full edge-state family. */
+export function edgeCopyFor(theme: Theme, kind: EdgeKind): EdgeCopy {
+  if (theme === "day") {
+    if (kind === "not-found") return EDGE_DAY_COPY.notFound;
+    if (kind === "network") return EDGE_DAY_COPY.network;
+    if (kind === "app-not-found") return EDGE_DAY_COPY.appNotFound;
+    if (kind === "rate-limited") return EDGE_DAY_COPY.rateLimited;
+    if (kind === "server-error") return EDGE_DAY_COPY.serverError;
+    if (kind === "empty") return EDGE_DAY_COPY.empty;
+  }
+  return EDGE_COPY[kind];
+}
+
+/** Label of the tour action for a theme. */
+export function edgeTourLabel(theme: Theme): string {
+  return theme === "day" ? EDGE_DAY_COPY.tour : "Tour the Haunted Estate";
 }
 
 /** The line shown under the empty-graveyard heading; includes the owner's name. */
@@ -70,27 +96,33 @@ export function resetInMinutes(
 /** Longest username (in code points) shown on the loading page. */
 export const LOADING_NAME_MAX = 39;
 export const LOADING_GENERIC = "Digging up this graveyard…";
+export const LOADING_GENERIC_DAY = "Opening this garden…";
 
 /**
  * Loading status text. URL-decodes `raw` (failures fall back to the generic
  * line), truncates by code points to LOADING_NAME_MAX and appends an ellipsis
  * only when truncated. Output is plain text; the caller renders it escaped.
+ * When `theme` is "day" the wording is warm and garden-themed.
  */
-export function loadingLabel(raw: string | undefined): string {
-  if (raw === undefined || raw === "") return LOADING_GENERIC;
+export function loadingLabel(raw: string | undefined, theme?: Theme): string {
+  const generic = theme === "day" ? LOADING_GENERIC_DAY : LOADING_GENERIC;
+  const template = theme === "day"
+    ? (name: string) => `Opening ${name}'s garden…`
+    : (name: string) => `Digging up ${name}'s graveyard…`;
+  if (raw === undefined || raw === "") return generic;
   let decoded: string;
   try {
     decoded = decodeURIComponent(raw);
   } catch {
-    return LOADING_GENERIC;
+    return generic;
   }
-  if (decoded === "") return LOADING_GENERIC;
+  if (decoded === "") return generic;
   const points = Array.from(decoded);
   const name =
     points.length > LOADING_NAME_MAX
       ? `${points.slice(0, LOADING_NAME_MAX).join("")}…`
       : decoded;
-  return `Digging up ${name}'s graveyard…`;
+  return template(name);
 }
 
 /**

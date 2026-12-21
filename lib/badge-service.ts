@@ -5,8 +5,6 @@
  * Every response is HTTP 200 with an SVG body. The function never throws.
  * Read-only against GitHub; nothing is written anywhere except the limiter's
  * own counters.
- *
- * Requirements: 1.1, 1.5, 1.8, 2.1, 2.5, 2.7, 4.1-4.4, 5.1-5.8, 6.5, 11.3-11.6
  */
 
 import "server-only";
@@ -24,7 +22,7 @@ import { repoMessage, repoTone, summaryMessage, summaryTone } from "./badge-mess
 import { loadGraveyard, type GraveyardData, type LoadError, type Result } from "./graveyard-loader";
 import { buildGraveyardPayload } from "./graveyard-payload";
 import {
-  clientIp,
+  requestIp,
   createBucketLimiter,
   type BucketLimiter,
   type RateLimitStore,
@@ -147,7 +145,7 @@ async function allowed(
     try {
       const limiter = await makeLimiter();
       const verdict = await limiter.consume(
-        clientIp(request.headers.get("x-forwarded-for")),
+        requestIp(request),
       );
       return verdict.ok;
     } catch {

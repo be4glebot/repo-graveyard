@@ -5,17 +5,16 @@
  *
  * `EstateMap` composites the reused painted stack — `Backdrop`, `Sky`, `Moon`,
  * `Atmosphere` — exactly as `Scene` does, then renders the reused `TurningSoon`
- * notice (only when `pickTurningSoon` named a ghost, Req 1.3/1.4) and the four
- * `Place` links in the fixed display order sky, gate, ground, crypt (Req 1.2).
+ * notice and the four
+ * `Place` links in the fixed display order sky, gate, ground, crypt.
  * Each `Place` is a single keyboard-focusable link that opens its place through
- * `onEnterPlace` (Req 1.5); an empty place stays visible but quieter (Req 1.6,
- * handled inside `Place`).
+ * `onEnterPlace`; an empty place stays visible but quieter.
  *
  * The map also carries the data-encoding atmosphere layers over the WHOLE
  * estate, exactly as the old `Scene` did (design.md's "every effect encodes
- * data" rule): `Fog` (density = zombie count across the estate, Req 3.3),
- * `Lightning` (flash cadence = ancient-zombie count, Req 3.4/3.5), and the
- * `Whisper` region (data-driven narrative lines, Req 8.x). These are derived
+ * data" rule): `Fog`,
+ * `Lightning`, and the
+ * `Whisper` region. These are derived
  * from the FULL `rows` and placed in the old scene's band order — fog on a
  * z-30 wrapper (over the place links, under the atmosphere), lightning in the
  * z-40 atmosphere band alongside `Atmosphere`, and whispers in the z-40 chrome
@@ -28,24 +27,23 @@
  * The map owns no data derivation beyond the cheap, pure grouping it needs to
  * hand each `Place` only the rows that belong to it: it groups the classified
  * `rows` by `placeOf`, so every row lands under exactly one place and the four
- * place groups partition the input (Req 3.7). Clock-dependent values
+ * place groups partition the input. Clock-dependent values
  * (`turningSoon`) are precomputed by `SceneView` and threaded in, so this
  * component reads no clock — mirroring the `Scene`/`SceneView` seam.
  *
  * The 2C polish pass wires the map's scene root to the shared polish layers,
  * matching `PlaceView`: the root carries `data-scene-root` + a `ref` and runs
  * `useParallax(rootRef, { reducedMotion })`, writing `--px`/`--py` on a
- * coalesced rAF tick (Req 2.1–2.7). Each band reads those vars through a
+ * coalesced rAF tick. Each band reads those vars through a
  * `translate3d` `calc()` with the pinned per-band maxima — the reused
  * backdrop/`Sky`/map-`Moon` stack moves least (≈8px), the place links and far
  * fog ≈16px, the near fog most (≈26px) — so a farther layer never out-travels
- * a nearer one (Req 2.5); the chrome and the lantern take no parallax. The fog
+ * a nearer one; the chrome and the lantern take no parallax. The fog
  * is now the two-site `Fog` (`layer="dense"` far at z-10, `layer="thin"` near
  * at z-25), both driven by the estate zombie count from the SAME `fogDensity`
  * call, and the lights-off `LanternCursor` sits in the z-35 band below all
  * chrome.
  *
- * Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 2.1, 2.2, 2.3, 2.4, 2.5, 3.1,
  * 3.7, 6.1, 6.2, 6.3
  */
 
@@ -88,12 +86,12 @@ import {
 } from "@/lib/scene-view";
 
 /**
- * Per-band parallax transforms, pinned to the design's depth maxima (Req 2.5),
+ * Per-band parallax transforms, pinned to the design's depth maxima,
  * identical to the scheme `PlaceView` uses: the reused backdrop/`Sky`/map-`Moon`
  * stack moves ≈8px, the place links and far fog ≈16px, and the near fog ≈26px
  * at `|--px| = 1`. Each is a GPU-friendly `translate3d` reading `--px`/`--py`
  * (default 0 so SSR/first paint is neutral); only `transform` animates, keeping
- * the parallax on the compositor (Req 9.1). The chrome and the lantern
+ * the parallax on the compositor. The chrome and the lantern
  * deliberately carry none.
  */
 const BG_PARALLAX: CSSProperties = {
@@ -122,7 +120,7 @@ export interface EstateMapProps {
   /**
    * Precomputed turning-soon selection (`pickTurningSoon(...)` in SceneView),
    * or `null` when no ghost qualifies. The notice renders iff this is non-null
-   * (Req 1.3/1.4). Passed precomputed so the map reads no clock.
+   *. Passed precomputed so the map reads no clock.
    */
   turningSoon: TurningSoonResult | null;
   /**
@@ -134,23 +132,22 @@ export interface EstateMapProps {
   whispers: string[];
   /**
    * Opens the given place: SceneView runs the travel transition and the
-   * client-only `history.pushState` (Req 1.5). Called by each `Place` on
+   * client-only `history.pushState`. Called by each `Place` on
    * activation.
    */
   onEnterPlace: (place: PlaceId) => void;
   /**
-   * Activates the turning-soon notice's "Go to it" action (estate-map Req
-   * 12.1–12.5): raised with the turning-soon ghost's repo name so SceneView can
+   * Activates the turning-soon notice's "Go to it" action
+   * raised with the turning-soon ghost's repo name so SceneView can
    * jump into The Restless Sky on the exact plot holding that ghost, with it
    * selected and the filter cleared to "all". Optional so the map still renders
-   * the notice (which itself only renders when a ghost qualifies, Req 12.6)
+   * the notice
    * even if a caller omits the jump wiring.
    */
   onGoToTurningSoon?: (name: string) => void;
   /**
-   * Whether reduced motion is active. Threaded into `useParallax` (disables
-   * pointer parallax, Req 2.6), the two `Fog` layers (holds the drift, Req
-   * 6.5), and `LanternCursor` (holds the flicker, Req 3.5).
+   * Whether reduced motion is active. Threaded into `useParallax`, the two `Fog` layers (holds the drift)
+   * and `LanternCursor`.
    */
   reducedMotion: boolean;
   /**
@@ -178,9 +175,9 @@ export interface EstateMapProps {
  * (1280×720) as well as 1440×900 without any place's painted stack (its ~230px
  * tall representatives + plaque) spilling past the viewport bottom — the gate,
  * the tallest and lowest, now centres at 78% so its bottom edge lands well
- * inside 720px (Req 1.1). The old top-left anchoring put the gate at y≈843px,
+ * inside 720px. The old top-left anchoring put the gate at y≈843px,
  * which overflowed; centred percentages keep every place reachable without
- * scrolling (Req 1.1, 1.2).
+ * scrolling.
  *
  *   sky    centre `left-[46%] top-[20%]`   (top-centre)
  *   ground centre `left-[20%] top-[50%]`   (left, above fence)
@@ -192,7 +189,7 @@ export interface EstateMapProps {
  * Below the mobile breakpoint (<768px) these absolute classes are suppressed
  * and the band switches to a single-column vertical flow (see the render), so
  * narrow viewports stack the four places top-to-bottom instead of using the
- * board arrangement (Req 1.1, 5.10-adjacent).
+ * board arrangement.
  */
 // NOTE: these percentages mirror `PLACE_CENTERS` in lib/estate-view.ts (the
 // shared source the travel transition reads for its zoom origin). They are
@@ -212,7 +209,7 @@ const PLACE_POSITIONS: Record<PlaceId, string> = {
 
 /**
  * Groups rows by `placeOf` into the four place buckets. Every place key is
- * present (possibly empty) so an empty place still renders (Req 1.6), and the
+ * present (possibly empty) so an empty place still renders, and the
  * input order is preserved within each bucket for stable per-place ordering.
  */
 function groupByPlace(rows: GraveyardRow[]): Record<PlaceId, GraveyardRow[]> {
@@ -249,10 +246,11 @@ export default function EstateMap({
 
   // Scene root for pointer parallax: `useParallax` writes `--px`/`--py` here on
   // a coalesced rAF tick, which the band transforms below read through calc().
-  // No React state is touched per frame (Req 2.1–2.7).
+  // No React state is touched per frame.
   const rootRef = useRef<HTMLDivElement>(null);
   // Pause parallax during a travel transition so the zoom origin stays put.
   useParallax(rootRef, { reducedMotion, paused: travel?.active ?? false });
+
 
   // Turning-soon notice placement (desktop only). Measured from the real Sky
   // button, its plaque and the header so the notice never lands on a plaque or
@@ -295,6 +293,30 @@ export default function EstateMap({
         plaque: plaque ?? sky ?? { left: rr.width * 0.46, right: rr.width * 0.46, top: 0, bottom: 0 },
         noticeH: wrap ? wrap.firstElementChild?.getBoundingClientRect().height : 0,
       });
+      // Keep the notice off the moon (or sun): if it would overlap the orb,
+      // drop it just below, unless that would put it on the sky plaque.
+      const orb = rel(
+        root.querySelector('[data-testid="estate-drift-moon"] img')?.parentElement ?? null,
+      );
+      const noticeW = wrap?.firstElementChild?.getBoundingClientRect().width ?? 0;
+      const noticeH = wrap?.firstElementChild?.getBoundingClientRect().height ?? 0;
+      if (orb && noticeW > 0) {
+        const nLeft = next.left;
+        const nRight = next.left + Math.min(noticeW, next.maxWidth);
+        const overlapsX = nLeft < orb.right && nRight > orb.left;
+        const overlapsY = next.top < orb.bottom && next.top + noticeH > orb.top;
+        if (overlapsX && overlapsY) {
+          const top = orb.bottom + 12;
+          const p = plaque ?? sky;
+          const hitsPlaque =
+            p !== null &&
+            nLeft < p.right &&
+            nRight > p.left &&
+            top < p.bottom &&
+            top + noticeH > p.top;
+          if (!hitsPlaque) next.top = top;
+        }
+      }
       setPlacement((prev) =>
         prev &&
         prev.anchor === next.anchor &&
@@ -331,9 +353,9 @@ export default function EstateMap({
     ? othersFade
     : undefined;
 
-  // Camera drift on the Hub background layers (peak <= 12px, Req 2.4). It sits
+  // Camera drift on the Hub background layers. It sits
   // on an inner wrapper so it composes with the parallax transform on the
-  // outer one. Absent under reduced motion (static, Req 2.5); paused during
+  // outer one. Absent under reduced motion; paused during
   // travel via `[data-travel-active] .camera-drift` in globals.css.
   const driftClass = reducedMotion ? "h-full w-full" : "camera-drift h-full w-full";
 
@@ -344,17 +366,19 @@ export default function EstateMap({
       data-testid="estate-map"
       data-mode={mode}
       data-travel-active={travel?.active ? "true" : undefined}
-      // On short desktop viewports (<700px tall) the board keeps a 700px
-      // minimum (`HUB_MIN_BOARD_H_PX`) and the page scrolls, so the percent
-      // positioned place cards, whisper and header never collide (25.3).
-      className="relative min-h-dvh w-full overflow-x-hidden overflow-y-auto md:[@media(max-height:779px)]:min-h-[780px]"
+      // Short desktop viewports keep a minimum board height and the page
+      // scrolls, so the percent-positioned place cards, whisper and header
+      // never collide: 780px from 768-1099px wide (`HUB_MIN_BOARD_H_PX`),
+      // 620px from 1100px up (`HUB_MIN_BOARD_H_WIDE_PX`, checked in the
+      // browser at 1100-1366 x 560-650).
+      className="relative min-h-dvh w-full overflow-x-hidden overflow-y-auto min-[768px]:max-[1099px]:[@media(max-height:779px)]:min-h-[780px] min-[1100px]:[@media(max-height:619px)]:min-h-[620px]"
       style={{ backgroundColor: "var(--color-night-sky)" }}
     >
       {/* --- Reused painted stack, same back-to-front order as Scene. These are
           decorative full-cover layers, so each is `pointer-events-none` — only
           the real controls (the place buttons, the chrome) take clicks. The
           whole backdrop/`Sky`/map-`Moon` stack rides the Background band's
-          ≈8px parallax offset (the least of any band, Req 2.5), so it shifts
+          ≈8px parallax offset, so it shifts
           as a single matte painting behind the place links. --- */}
       <div
         className="pointer-events-none absolute inset-0 z-0"
@@ -382,8 +406,7 @@ export default function EstateMap({
       </div>
 
       {/* --- Far fog (z 10): the dense layer behind the place links, density =
-          the estate's zombie count across every place (Req 3.3 / 6.1 / 6.2;
-          null iff 0 zombies). It keeps the existing `scene-fog` root (same
+          the estate's zombie count across every place. It keeps the existing `scene-fog` root (same
           testid / `data-fog-density` / null-iff-0 gate), shares the ≈16px
           creature-band parallax offset, and threads `reducedMotion` so the
           drift holds under reduced motion. Decorative/pointer-events-none — it
@@ -396,11 +419,12 @@ export default function EstateMap({
       </div>
 
       {/* --- Band: atmosphere + lightning, over everything but the chrome
-          (lightning cadence encodes the ancient-zombie count, Req 3.4/3.5).
+.
           `Lightning` is inset-0 absolute and self-hides at ancient count 0.
           This z-40 layer sits above the places band, so it MUST be
           `pointer-events-none` or it swallows every click on the map. --- */}
-      <div className="pointer-events-none absolute inset-0 z-40">
+      {/* z-[16]: below the place links (z-20) so plaques stay crisp. */}
+      <div className="pointer-events-none absolute inset-0 z-[16]">
         <Atmosphere />
         <Lightning ancientCount={ancientCount} />
       </div>
@@ -427,7 +451,7 @@ export default function EstateMap({
 
       {/* --- Map heading: a programmatic focus target (`tabIndex={-1}`) so
           returning from a place can move focus back to the map when the
-          originating place link cannot be found (Req 13.7). Rendered `sr-only`
+          originating place link cannot be found. Rendered `sr-only`
           so it carries the map's accessible name and stays focusable in the
           a11y tree WITHOUT painting a visible title that overlaps the summary /
           turning-soon chrome (the painted board has no "THE ESTATE" title). --- */}
@@ -441,15 +465,15 @@ export default function EstateMap({
       </h1>
 
       {/* --- Turning-soon notice: rendered iff pickTurningSoon named a ghost
-          (Req 1.3/1.4). Its "Go to it" action jumps into the sky place on the
-          exact plot holding the ghost (estate-map Req 12.1–12.6), wired through
+. Its "Go to it" action jumps into the sky place on the
+          exact plot holding the ghost, wired through
           `onGoToTurningSoon`. --- */}
       {turningSoon !== null && (
         <div
           ref={noticeWrapRef}
           data-testid="turning-soon-lane"
           data-anchor={placement?.anchor}
-          className="pointer-events-none absolute z-40 flex justify-center max-md:inset-x-0 max-md:top-[14%] max-md:px-4 md:invisible"
+          className="pointer-events-none absolute z-40 flex justify-center max-md:inset-x-0 max-md:top-[calc(var(--site-header-h,5rem)+0.25rem)] max-md:px-4 md:invisible"
           style={{
             ...decorFadeStyle,
             ...(placement
@@ -469,7 +493,7 @@ export default function EstateMap({
       )}
 
       {/* --- The four place links in display order sky, gate, ground, crypt
-          (Req 1.2). Each place gets only its own rows (grouped by placeOf).
+. Each place gets only its own rows (grouped by placeOf).
 
           Layout matches `docs/design-canvas/EstateMap.dc.html` (a ~1440x900
           board): the places are positioned ABSOLUTELY rather than flowed in a
@@ -484,17 +508,18 @@ export default function EstateMap({
       <div
         data-testid="estate-map-places"
         className={[
-          "pointer-events-none z-20",
+          // z-36: above the fog (z 10/15), atmosphere (z 16) and the lantern
+          // darkness (z 35), so plaques are always crisp; chrome stays at z 40.
+          "pointer-events-none z-[36]",
           // Mobile (<768px): single-column vertical flow in the document so
           // every place stacks top-to-bottom and the map simply scrolls — no
-          // absolute board arrangement, nothing clipped (Req 1.1, 1.5).
+          // absolute board arrangement, nothing clipped.
           "relative flex flex-col items-center gap-10 px-6 pb-24 pt-40",
           // Desktop (>=768px): the full-cover absolute board the places are
           // positioned onto via PLACE_POSITIONS; clear the mobile flow spacing.
           "md:absolute md:inset-0 md:block md:gap-0 md:p-0",
         ].join(" ")}
-        // The place links ride the creature-band ≈16px parallax offset (Req
-        // 2.5), applied via inline style so it composes with the responsive
+        // The place links ride the creature-band ≈16px parallax offset, applied via inline style so it composes with the responsive
         // `md:absolute` classes above. The translate3d on this wrapper does not
         // conflict with each `Place`'s own `-translate-x/y` centring, which
         // lives on the child buttons via PLACE_POSITIONS.
@@ -514,13 +539,13 @@ export default function EstateMap({
         ))}
       </div>
 
-      {/* --- Near fog (z 25): the thin layer in front of the place links and
-          below the chrome, a quarter of the dense opacity from the SAME
+      {/* --- Near fog (z 15): over the far fog but BELOW the place links (z 20),
+          so plaques stay crisp, a quarter of the dense opacity from the SAME
           `fogDensity(zombieCount)` call (`scene-fog-near`, null iff 0 zombies).
           It drifts the opposite direction on a ~55s loop and moves most under
           parallax (≈26px). Decorative/pointer-events-none. --- */}
       <div
-        className="pointer-events-none absolute inset-0 z-[25]"
+        className="pointer-events-none absolute inset-0 z-[15]"
         style={NEAR_FOG_PARALLAX}
       >
         <Fog zombieCount={zombieCount} layer="thin" reducedMotion={reducedMotion} />
@@ -529,7 +554,7 @@ export default function EstateMap({
       {/* --- Lantern band (z 35): the lights-off lantern cursor / static
           vignette, BELOW all chrome (atmosphere / whisper / turning-soon at
           z-40) so it dims only the scene and place links, never the controls.
-          Renders nothing while the lights are on (Req 3.1 / 3.7). No parallax
+          Renders nothing while the lights are on. No parallax
           transform. --- */}
       <LanternCursor theme={theme} reducedMotion={reducedMotion} />
     </div>

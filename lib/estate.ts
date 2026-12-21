@@ -12,14 +12,12 @@
  * Because `classify` derives `daysQuiet` as `floor((now − base) / msPerDay)`
  * and this resolver rebuilds `base` as `now − daysAgo × msPerDay`, the resolved
  * `daysQuiet` equals the fixture's `pushedDaysAgo` on any calendar day, so the
- * resolved state and decay level are date-stable (Requirement 12.3).
+ * resolved state and decay level are date-stable.
  *
  * This module is pure: it performs no I/O, imports neither `server-only` nor
  * React, and never reads the clock — `now` is always a parameter
- * (Requirement 12.6). The prose fields (`diagnosis`, `seance`) are dropped here;
+ *. The prose fields (`diagnosis`, `seance`) are dropped here;
  * they belong to later specs.
- *
- * Requirements: 12.3, 12.6
  */
 
 import type { EstateFixture } from "./estate-schema";

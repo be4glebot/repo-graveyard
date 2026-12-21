@@ -4,7 +4,7 @@
  * Ghost creature (client component).
  *
  * A thin wrapper over the shared `Creature` shell that selects the per-decay
- * motion variant for a ghost row (decay band 0–3, Req 6.1–6.4). It maps the
+ * motion variant for a ghost row. It maps the
  * row's decay level to the matching `app/globals.css` keyframe class applied on
  * the shell's staggered wrapper, and supplies the per-decay inner motion layers
  * through the shell's `children` slot:
@@ -19,11 +19,9 @@
  * The expensive filter layers (the decay-0 shroud ripple and the decay-3
  * red/cyan split glitch) are GATED behind `filterHero`: they render only when
  * this ghost is one of the at-most-four filter heroes the Zone/Scene picks via
- * `pickFilterHeroes` (Req 6.9). The CSS nests `.ghost-decay-0 > .ghost-breathe`
+ * `pickFilterHeroes`. The CSS nests `.ghost-decay-0 > .ghost-breathe`
  * and `.ghost-decay-1 > .ghost-lung`, so the inner layers are passed as direct
  * children of the wrapper the shell applies the decay class to.
- *
- * Requirements: 6.1, 6.2, 6.3, 6.4, 6.9
  */
 
 import Creature, { type CreatureProps } from "./Creature";
@@ -32,7 +30,7 @@ import Creature, { type CreatureProps } from "./Creature";
  * shell-owned `children` / `animationClassName` which this wrapper supplies. */
 type GhostProps = Omit<CreatureProps, "children" | "animationClassName">;
 
-/** Highest valid ghost decay band (Req 6.1–6.4). */
+/** Highest valid ghost decay band. */
 const GHOST_DECAY_MAX = 3;
 
 /**

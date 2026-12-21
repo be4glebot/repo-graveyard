@@ -16,8 +16,8 @@ type McpConfig = {
   >;
 };
 
-describe("Kiro wiring: .kiro/settings/mcp.json", () => {
-  const config = JSON.parse(read(".kiro/settings/mcp.json")) as McpConfig;
+describe("Claude Code wiring: .mcp.json", () => {
+  const config = JSON.parse(read(".mcp.json")) as McpConfig;
 
   beforeAll(() => {
     // Build so the relative path in the config resolves.
@@ -63,7 +63,7 @@ describe("README section", () => {
   const readme = read("README.md");
 
   it("has the section title", () => {
-    expect(readme).toContain("Use the graveyard from Kiro");
+    expect(readme).toContain("Use it from Claude Code");
   });
 
   it("states the build and start commands", () => {
@@ -86,21 +86,5 @@ describe("README section", () => {
     ]) {
       expect(readme).toContain(tool);
     }
-  });
-});
-
-describe("docs/KIRO_JOURNEY.md", () => {
-  const journey = read("docs/KIRO_JOURNEY.md");
-  const start = journey.indexOf("graveyard-mcp: a tool we built for Kiro");
-
-  it("has a graveyard-mcp entry", () => {
-    expect(start).toBeGreaterThanOrEqual(0);
-  });
-
-  it("covers the spec, isolation and untrusted-text handling", () => {
-    const entry = journey.slice(start);
-    expect(entry).toMatch(/spec/i);
-    expect(entry).toMatch(/### Isolation and no secrets/);
-    expect(entry).toMatch(/### Untrusted text/);
   });
 });

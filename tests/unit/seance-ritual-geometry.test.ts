@@ -1,140 +1,104 @@
 /**
- * The ritual's pixel layout: the five candles sit on an ellipse clearly outside
- * the portrait's bounding box, the top candle above its head, for any size.
+ * Candle arc and candle reactions (lib/seance-ritual.ts): deterministic,
+ * bounded, lit centre-out, and each verdict has its own reaction.
  */
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
 import {
-  RITUAL_DEFAULT_BOX,
-  RITUAL_PORTRAIT_GAP_PX,
-  RITUAL_PORTRAIT_MAX_PX,
-  RITUAL_PORTRAIT_MIN_PX,
-  ritualCandleHeight,
-  ritualCandles,
-  ritualGeometry,
-  type PxBox,
+  CANDLE_STAGGER_MS,
+  FIRST_IGNITION_MS,
+  REACTION_STAGGER_MS,
+  VERDICT_REACTION,
+  candleArc,
+  candleReaction,
+  centreOutOrder,
+  reactionDelays,
+  roomWarmth,
 } from "@/lib/seance-ritual";
+import { VERDICT_COPY } from "@/lib/seance-transcript";
+import { VERDICTS } from "@/lib/seance-schema";
 
-const separation = (a: PxBox, b: PxBox): number => {
-  const dx = Math.max(b.left - a.right, a.left - b.right);
-  const dy = Math.max(b.top - a.bottom, a.top - b.bottom);
-  return Math.max(dx, dy); // > 0 means the boxes do not touch
-};
-
-describe("ritualGeometry (default size)", () => {
-  const g = ritualGeometry();
-
-  it("defaults to the unmeasured box and is deterministic", () => {
-    expect(g.box).toEqual(RITUAL_DEFAULT_BOX);
-    expect(ritualGeometry()).toEqual(g);
-    expect(ritualGeometry({})).toEqual(g);
-  });
-
-  it("the portrait is slightly larger than before (168 px) and centred horizontally", () => {
-    expect(g.portrait.size).toBe(RITUAL_PORTRAIT_MAX_PX);
-    expect(g.portrait.size).toBeGreaterThan(136);
-    expect(g.portrait.cx).toBe(g.box.width / 2);
-  });
-
-  it("five candles, none touching the portrait box (a clear gap)", () => {
-    expect(g.candles).toHaveLength(5);
-    for (const c of g.candles) {
-      expect(separation(c.box, g.portrait.box), `candle ${c.index}`).toBeGreaterThanOrEqual(
-        RITUAL_PORTRAIT_GAP_PX - 0.5,
-      );
-    }
-  });
-
-  it("the top candle is above the portrait's head", () => {
-    const top = g.candles[0];
-    expect(top.x).toBeCloseTo(g.portrait.cx, 0);
-    expect(top.box.bottom).toBeLessThanOrEqual(g.portrait.box.top - RITUAL_PORTRAIT_GAP_PX + 0.5);
-  });
-
-  it("the other candles sit beside and below the portrait on one ellipse", () => {
-    const [, right, lowerRight, lowerLeft, left] = g.candles;
-    expect(right.x).toBeGreaterThan(g.portrait.box.right);
-    expect(left.x).toBeLessThan(g.portrait.box.left);
-    expect(lowerRight.box.top).toBeGreaterThan(g.portrait.box.bottom);
-    expect(lowerLeft.box.top).toBeGreaterThan(g.portrait.box.bottom);
-    // The widest candles (at 18 and 198 degrees) are at cos(18 deg) of the x radius.
-    const rx = Math.max(...g.candles.map((c) => Math.abs(c.x - g.portrait.cx))) / Math.cos((18 * Math.PI) / 180);
-    const ry = g.portrait.cy - g.candles[0].y;
-    for (const c of g.candles) {
-      const u = (c.x - g.portrait.cx) / rx;
-      const v = (c.y - g.portrait.cy) / ry;
-      // Every candle's anchor is on the same ellipse (within the 0.1 px rounding).
-      expect(Math.hypot(u, v)).toBeGreaterThan(0.99);
-      expect(Math.hypot(u, v)).toBeLessThan(1.01);
-    }
-  });
-
-  it("everything fits inside the ritual box, above the stage text", () => {
-    for (const c of g.candles) {
-      expect(c.box.left).toBeGreaterThanOrEqual(0);
-      expect(c.box.right).toBeLessThanOrEqual(g.box.width);
-      expect(c.box.top).toBeGreaterThanOrEqual(0);
-    }
-    const bottom = Math.max(...g.candles.map((c) => c.box.bottom));
-    expect(bottom).toBeLessThanOrEqual(g.box.height - 112 + 8);
-    expect(g.textTop).toBeGreaterThanOrEqual(bottom);
-    expect(g.textTop).toBeLessThanOrEqual(g.box.height - 104);
-  });
-
-  it("candle heights follow the uneven height scales", () => {
-    const scales = ritualCandles().map((c) => c.heightScale);
-    expect(g.candles.map((c) => c.height)).toEqual(scales.map(ritualCandleHeight));
-    expect(new Set(g.candles.map((c) => c.height)).size).toBeGreaterThan(1);
+describe("centreOutOrder", () => {
+  it("is a permutation that starts in the middle and alternates outward", () => {
+    expect(centreOutOrder(7)).toEqual([3, 4, 2, 5, 1, 6, 0]);
+    expect(centreOutOrder(5)).toEqual([2, 3, 1, 4, 0]);
+    expect(centreOutOrder(1)).toEqual([0]);
+    expect(centreOutOrder(0)).toEqual([]);
   });
 });
 
-describe("ritualGeometry (any size)", () => {
-  it("property: candles never touch the portrait and stay inside the width", () => {
-    fc.assert(
-      fc.property(
-        fc.integer({ min: 200, max: 1400 }),
-        fc.integer({ min: 200, max: 1400 }),
-        (width, height) => {
-          const g = ritualGeometry({ width, height });
-          expect(g.portrait.size).toBeGreaterThanOrEqual(RITUAL_PORTRAIT_MIN_PX);
-          expect(g.portrait.size).toBeLessThanOrEqual(RITUAL_PORTRAIT_MAX_PX);
-          for (const c of g.candles) {
-            expect(separation(c.box, g.portrait.box)).toBeGreaterThanOrEqual(
-              RITUAL_PORTRAIT_GAP_PX - 0.5,
-            );
-            expect(c.box.left).toBeGreaterThanOrEqual(0);
-            expect(c.box.right).toBeLessThanOrEqual(width);
-          }
-          expect(g.candles[0].box.bottom).toBeLessThanOrEqual(g.portrait.box.top);
-          expect(g.portrait.cx).toBe(width / 2);
-        },
-      ),
-      { numRuns: 300 },
-    );
+describe("candleArc", () => {
+  it("clamps the count to 3–7", () => {
+    expect(candleArc(1, "a")).toHaveLength(3);
+    expect(candleArc(5, "a")).toHaveLength(5);
+    expect(candleArc(40, "a")).toHaveLength(7);
+    expect(candleArc(Number.NaN, "a")).toHaveLength(5);
   });
 
-  it("property: when the ritual is tall enough the whole block fits above the text", () => {
-    fc.assert(
-      fc.property(fc.integer({ min: 320, max: 1000 }), fc.integer({ min: 560, max: 1400 }), (width, height) => {
-        const g = ritualGeometry({ width, height });
-        const bottom = Math.max(...g.candles.map((c) => c.box.bottom));
-        expect(bottom).toBeLessThanOrEqual(height - 112 + 8);
-        expect(Math.min(...g.candles.map((c) => c.box.top))).toBeGreaterThanOrEqual(8);
-      }),
-      { numRuns: 200 },
-    );
+  it("is symmetric across the centre, with the middle at the front", () => {
+    const arc = candleArc(7, "barrow-sync");
+    arc.forEach((c, i) => {
+      expect(c.x).toBeCloseTo(-arc[arc.length - 1 - i].x, 5);
+      expect(c.depth).toBeGreaterThanOrEqual(0);
+      expect(c.depth).toBeLessThanOrEqual(1);
+    });
+    expect(arc[3].x).toBe(0);
+    expect(arc[3].depth).toBe(1);
+    expect(arc[0].depth).toBeLessThan(arc[2].depth);
   });
 
-  it("is total: junk sizes fall back to the default box", () => {
-    for (const bad of [Number.NaN, -5, 0, Number.POSITIVE_INFINITY]) {
-      const g = ritualGeometry({ width: bad, height: bad });
-      expect(g.portrait.size).toBeGreaterThan(0);
+  it("lights the centre first, one candle every stagger", () => {
+    const arc = candleArc(7, "x");
+    const byOrder = [...arc].sort((a, b) => a.igniteOrder - b.igniteOrder);
+    expect(byOrder[0].index).toBe(3);
+    byOrder.forEach((c, k) => expect(c.igniteAtMs).toBe(FIRST_IGNITION_MS + k * CANDLE_STAGGER_MS));
+  });
+
+  it("leans every flame toward the glass, never the wax", () => {
+    for (const c of candleArc(7, "lean")) {
+      if (c.x < 0) expect(c.leanDeg).toBeLessThan(0);
+      else if (c.x > 0) expect(c.leanDeg).toBeGreaterThan(0);
+      else expect(c.leanDeg).toBe(0);
+      expect(Math.abs(c.leanDeg)).toBeLessThanOrEqual(10);
     }
-    expect(ritualGeometry({ width: Number.NaN, height: Number.NaN }).box).toEqual(RITUAL_DEFAULT_BOX);
+  });
+});
+
+describe("candle reactions", () => {
+  it("maps each verdict to its own reaction, in step with VERDICT_COPY", () => {
+    expect(VERDICT_REACTION).toEqual({ revive: "flare", finish: "low", seal: "gutter" });
+    for (const v of VERDICTS) expect(VERDICT_COPY[v].candles).toBe(VERDICT_REACTION[v]);
   });
 
-  it("a short ritual shrinks the portrait (never below the minimum)", () => {
-    expect(ritualGeometry({ width: 420, height: 400 }).portrait.size).toBeLessThan(RITUAL_PORTRAIT_MAX_PX);
-    expect(ritualGeometry({ width: 420, height: 260 }).portrait.size).toBe(RITUAL_PORTRAIT_MIN_PX);
+  it("holds a verdict's reaction until the react beat", () => {
+    for (const v of VERDICTS) {
+      expect(candleReaction({ kind: "result", verdict: v }, false)).toBe("none");
+      expect(candleReaction({ kind: "result", verdict: v }, true)).toBe(VERDICT_REACTION[v]);
+    }
+  });
+
+  it("snuffs for silence and burns low for veil and weak, at once", () => {
+    expect(candleReaction({ kind: "silent" }, false)).toBe("snuff");
+    expect(candleReaction({ kind: "veil" }, false)).toBe("low");
+    expect(candleReaction({ kind: "weak" }, false)).toBe("low");
+    expect(candleReaction(null, true)).toBe("none");
+  });
+
+  it("puts candles out from the edges inward, one by one", () => {
+    const d = reactionDelays(7, "gutter");
+    expect(d[0]).toBe(0);
+    expect(d[6]).toBe(REACTION_STAGGER_MS.gutter);
+    expect(Math.max(...d)).toBe(d[3]);
+    expect(new Set(d).size).toBe(7);
+    expect(reactionDelays(7, "flare")).toEqual([0, 0, 0, 0, 0, 0, 0]);
+  });
+
+  it("warms the room with lit candles and cools it as they go out", () => {
+    expect(roomWarmth("none", 0)).toBe(0);
+    expect(roomWarmth("none", 0.5)).toBe(0.5);
+    expect(roomWarmth("none", 3)).toBe(1);
+    expect(roomWarmth("none", Number.NaN)).toBe(0);
+    expect(roomWarmth("flare", 0)).toBe(1);
+    expect(roomWarmth("gutter", 1)).toBeLessThan(roomWarmth("low", 1));
+    expect(roomWarmth("snuff", 1)).toBeLessThan(roomWarmth("gutter", 1));
   });
 });

@@ -3,7 +3,7 @@ import "server-only";
 import { loadGraveyard } from "@/lib/graveyard-loader";
 import { createGithubTransport } from "@/lib/github";
 import { createLlmClient } from "@/lib/llm";
-import { clientIp, createRateLimiter } from "@/lib/ratelimit";
+import { requestIp, createRateLimiter, type RateLimiter } from "@/lib/ratelimit";
 import { createUpstashRedis, createUpstashStore } from "@/lib/ratelimit-store";
 import { fetchEvidence } from "@/lib/seance-gather";
 import { seanceRequestSchema } from "@/lib/seance-schema";
@@ -12,6 +12,16 @@ import { runSeance } from "@/lib/seance-service";
 export const maxDuration = 30;
 
 const MAX_BODY_BYTES = 4096;
+
+// One limiter per server instance. Built lazily so the in-memory fallback
+// keeps its counts across requests instead of starting empty every time.
+let limiterPromise: Promise<RateLimiter> | null = null;
+function getLimiter(): Promise<RateLimiter> {
+  limiterPromise ??= createUpstashRedis().then((redis) =>
+    createRateLimiter(redis ? createUpstashStore(redis) : null, Date.now),
+  );
+  return limiterPromise;
+}
 
 function badRequest(): Response {
   return Response.json(
@@ -42,16 +52,13 @@ export async function POST(request: Request): Promise<Response> {
   const transport = createGithubTransport();
 
   const outcome = await runSeance(
-    { owner, repo, ip: clientIp(request.headers.get("x-forwarded-for")) },
+    { owner, repo, ip: requestIp(request) },
     {
       loadGraveyard: (o) => loadGraveyard(o, { transport, cache: redis }),
       fetchEvidence: (o, r) => fetchEvidence(transport, o, r),
       llm: createLlmClient(),
       cache: redis,
-      limiter: createRateLimiter(
-        redis ? createUpstashStore(redis) : null,
-        Date.now,
-      ),
+      limiter: await getLimiter(),
       log: ({ repo: r, reason }) => console.warn("[seance]", { repo: r, reason }),
       // Dev-only: one safe line per failed attempt (never the key, prompt or text).
       diag:
@@ -61,8 +68,9 @@ export async function POST(request: Request): Promise<Response> {
     },
   );
 
+  const status = outcome.kind === "veil" || outcome.kind === "weak" ? 429 : 200;
   return Response.json(outcome, {
-    status: 200,
+    status,
     headers: { "Cache-Control": "no-store" },
   });
 }

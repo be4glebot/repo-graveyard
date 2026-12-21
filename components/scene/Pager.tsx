@@ -16,11 +16,9 @@
  *
  * The incoming `plotIndex` is clamped into `0..plotCount−1` before any label or
  * disabled state is derived, so a stale or out-of-range index can never render
- * an incoherent "Plot 0 of Y" or enable a control past the ends (Req 8.3).
+ * an incoherent "Plot 0 of Y" or enable a control past the ends.
  * `plotCount` is always ≥ 1 (empty places paginate to a single empty plot), so
  * the clamp and the "of Y" are always well-defined.
- *
- * Requirements: 8.1, 8.2, 8.3
  */
 
 import { useTheme } from "@/components/scene/ThemeProvider";
@@ -38,21 +36,10 @@ export interface PagerProps {
 /**
  * Shared `fixture-rail` (iron rail) treatment for the two pager controls. The base
  * class from the boards owns the box, Cinzel uppercase label, border, and
- * background (Req 7.1); the utilities here carry only interaction and disabled
+ * background; the utilities here carry only interaction and disabled
  * state so the two controls still disable correctly at the plot ends.
  */
-const PAGER_BUTTON = [
-  "fixture-rail pointer-events-auto px-4 py-2 font-heading text-xs uppercase tracking-[1.5px] transition-colors",
-  "enabled:cursor-pointer enabled:hover:border-candle-400",
-  "disabled:cursor-not-allowed disabled:opacity-40",
-].join(" ");
-
-/** Day: a disabled control keeps readable ink (about 5:1 on cream) instead of looking pale. */
-const PAGER_BUTTON_DAY = [
-  "fixture-rail pointer-events-auto px-4 py-2 font-heading text-xs uppercase tracking-[1.5px] transition-colors",
-  "enabled:cursor-pointer enabled:hover:border-candle-400",
-  "disabled:cursor-not-allowed disabled:opacity-70",
-].join(" ");
+const PAGER_BUTTON = "ui-btn pointer-events-auto";
 
 export default function Pager({
   plotIndex,
@@ -61,7 +48,7 @@ export default function Pager({
 }: PagerProps) {
   const { theme } = useTheme();
   // Clamp defensively so an out-of-range index never renders an incoherent
-  // label or mis-enabled control (Req 8.3). `plotCount` is ≥ 1 by contract.
+  // label or mis-enabled control. `plotCount` is ≥ 1 by contract.
   const count = Math.max(1, plotCount);
   const index = Math.min(Math.max(0, plotIndex), count - 1);
 
@@ -71,10 +58,13 @@ export default function Pager({
   const atFirst = index === 0;
   const atLast = index === count - 1;
 
+  // One plot: nothing to page through, so no pager at all.
+  if (count === 1) return null;
+
   return (
     <div
       data-testid="pager"
-      className="flex items-center justify-center gap-4"
+      className="flex items-center justify-center gap-2"
     >
       <button
         type="button"
@@ -82,7 +72,7 @@ export default function Pager({
         title={dayCopy(theme, "pager.nearer.title")}
         disabled={atFirst}
         onClick={() => onPlotChange(index - 1)}
-        className={theme === "day" ? PAGER_BUTTON_DAY : PAGER_BUTTON}
+        className={PAGER_BUTTON}
       >
         {dayCopy(theme, "pager.nearer")}
       </button>
@@ -90,9 +80,9 @@ export default function Pager({
       <span
         data-testid="pager-label"
         title="Page of projects in this place"
-        className="day-chrome-plate font-heading text-xs uppercase tracking-[2px] text-scene-fg-muted"
+        className="ui-glass px-3 py-1.5 font-ui text-xs text-ash"
       >
-        Plot {index + 1} of {count}
+        <span className="font-fact text-bone">{index + 1}</span> of {count}
       </span>
 
       <button
@@ -101,7 +91,7 @@ export default function Pager({
         title={dayCopy(theme, "pager.deeper.title")}
         disabled={atLast}
         onClick={() => onPlotChange(index + 1)}
-        className={theme === "day" ? PAGER_BUTTON_DAY : PAGER_BUTTON}
+        className={PAGER_BUTTON}
       >
         {dayCopy(theme, "pager.deeper")}
       </button>

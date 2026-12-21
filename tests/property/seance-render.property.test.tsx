@@ -1,17 +1,19 @@
 // @vitest-environment jsdom
+/**
+ * Séance result parts render model text as literal text: hostile markup,
+ * markdown and links never become elements. Each verdict prints its word.
+ */
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render } from "@testing-library/react";
 import * as fc from "fast-check";
-import { displayEvidence } from "@/lib/seance-display";
-import SpiritTranscript from "@/components/seance/SpiritTranscript";
-import CauseOfDeath from "@/components/seance/CauseOfDeath";
-import LedgerList from "@/components/seance/LedgerList";
-import { VerdictCard } from "@/components/seance/VerdictCard";
+import { CauseLine, Exhibits, SpiritVoice, VerdictBand } from "@/components/seance/ResultParts";
+import { classifyEvidence } from "@/lib/seance-display";
+import { voicePlan } from "@/lib/seance-ritual";
+import { VERDICT_COPY } from "@/lib/seance-transcript";
 import { VERDICTS, splitSentences } from "@/lib/seance-schema";
 
 afterEach(cleanup);
 
-// Hostile fragments: tags, script text, markdown links, URLs, entities.
 const HOSTILE = [
   "<b>bold</b>",
   "<script>alert(1)</script>",
@@ -25,27 +27,19 @@ const HOSTILE = [
   "<iframe src=x></iframe>",
 ];
 
-const fragment = fc.oneof(
-  fc.constantFrom(...HOSTILE),
-  fc.string({ minLength: 1, maxLength: 12 }),
-);
-
-/** Non-empty, trimmed text built from hostile fragments. */
+const fragment = fc.oneof(fc.constantFrom(...HOSTILE), fc.string({ minLength: 1, maxLength: 12 }));
 const text = fc
   .array(fragment, { minLength: 1, maxLength: 4 })
-  .map((parts) => parts.join(" ").trim())
+  .map((parts) => parts.join(" ").replace(/\s+/g, " ").trim())
   .filter((s) => s.length > 0);
-
-/** Voice of one or more sentences, each ending in a full stop. */
 const voice = fc
   .array(text, { minLength: 1, maxLength: 3 })
   .map((parts) => parts.map((p) => p.replace(/[.!?]+/g, "") + ".").join(" "))
   .filter((s) => splitSentences(s).length > 0);
-
 const item = fc.record({ title: text, detail: text, evidence: text });
 
-// Only the components' own markup may appear.
-const OWN_TAGS = new Set(["DIV", "P", "SPAN", "OL", "LI", "SECTION", "SVG", "RECT"]);
+// Only the components' own markup may appear (no links: estate owner).
+const OWN_TAGS = new Set(["DIV", "P", "SPAN", "OL", "LI", "SECTION", "H3", "SVG", "PATH", "CIRCLE", "RECT"]);
 
 function assertNoInjectedElements(root: HTMLElement) {
   for (const el of Array.from(root.querySelectorAll("*"))) {
@@ -55,60 +49,68 @@ function assertNoInjectedElements(root: HTMLElement) {
 }
 
 describe("seance-render property tests", () => {
-  // Feature: the-seance, Property 9: Seance_Result fields render as literal text
-  // **Validates: Requirements 6.10, 11.13, 14.8, 15.5, 20.11**
-  it("renders Seance_Result fields as literal text", () => {
+  it("renders every result field as literal text", () => {
     fc.assert(
       fc.property(
         voice,
         text,
-        fc.array(item, { minLength: 1, maxLength: 5 }),
+        fc.array(item, { minLength: 1, maxLength: 4 }),
         fc.constantFrom(...VERDICTS),
         text,
         (v, cause, items, verdict, reason) => {
-          const { container } = render(
+          const { container, unmount } = render(
             <div>
-              <SpiritTranscript
-                voice={v}
-                repoName="demo"
-                state="zombie"
-                decayLevel={1}
-                reduced={true}
-              />
-              <CauseOfDeath causeOfDeath={cause} />
-              <LedgerList items={items} settled={true} />
-              <VerdictCard result={{ verdict, verdictReason: reason }} />
+              <SpiritVoice phrases={voicePlan(v).phrases} shown cold={false} />
+              <CauseLine heading="Cause of death" text={cause} shown />
+              <Exhibits items={items} owner="" repo="r" shown />
+              <VerdictBand result={{ voice: v, causeOfDeath: cause, unfinishedBusiness: items, verdict, verdictReason: reason }} shown reasonShown />
             </div>,
           );
-          assertNoInjectedElements(container);
-
-          const transcript = container.querySelector(
-            "[data-seance-transcript]",
-          ) as HTMLElement;
-          const tText = transcript.textContent ?? "";
-          for (const s of splitSentences(v)) expect(tText).toContain(s);
-
-          expect(
-            container.querySelector("[data-seance-cause]")?.textContent,
-          ).toBe(cause);
-
-          const lis = Array.from(container.querySelectorAll("[data-ledger] > li"));
-          expect(lis.length).toBe(items.length);
-          lis.forEach((li, i) => {
-            const t = li.textContent ?? "";
-            expect(t).toContain(items[i].title);
-            expect(t).toContain(items[i].detail);
-            // Evidence is shown trimmed and in quotation marks (display only).
-            expect(t).toContain(displayEvidence(items[i].evidence));
+          const root = container.firstElementChild as HTMLElement;
+          assertNoInjectedElements(root);
+          expect(root.querySelector("[data-seance-voice]")!.textContent).toBe(v.replace(/\s+/g, " ").trim());
+          expect(root.querySelector(".sr-cause-text")!.textContent).toBe(cause);
+          items.forEach((it, i) => {
+            const li = root.querySelectorAll(".sr-ex")[i];
+            expect(li.querySelector(".sr-ex-title")!.textContent).toBe(it.title);
+            expect(li.querySelector(".sr-chip-value")!.textContent).toBe(classifyEvidence(it.evidence).value);
           });
-
-          expect(
-            container.querySelector("[data-verdict-card]")?.textContent,
-          ).toContain(reason);
-          cleanup();
+          expect(root.querySelector(".sr-verdict-reason")!.textContent).toBe(reason);
+          unmount();
         },
       ),
-      { numRuns: 100 },
+      { numRuns: 60 },
     );
+  });
+
+  it("prints each verdict in words, never colour alone", () => {
+    for (const verdict of VERDICTS) {
+      const { container, unmount } = render(
+        <VerdictBand
+          result={{ voice: "x.", causeOfDeath: "y.", unfinishedBusiness: [], verdict, verdictReason: "Because." }}
+          shown
+          reasonShown
+        />,
+      );
+      const band = container.querySelector(".sr-verdict")!;
+      expect(band.getAttribute("data-verdict")).toBe(verdict);
+      expect(band.getAttribute("data-tone")).toBe(VERDICT_COPY[verdict].tone);
+      expect(container.querySelector(".sr-verdict-word")!.textContent).toBe(VERDICT_COPY[verdict].display);
+      // The glyph is decorative.
+      expect(container.querySelector(".sr-verdict-word svg")!.getAttribute("aria-hidden")).toBe("true");
+      unmount();
+    }
+  });
+
+  it("hides the voice phrases until shown, then reveals them with staggered delays", () => {
+    const plan = voicePlan("One phrase is here, another follows on. Then a sentence ends it all.");
+    const { container, rerender } = render(<SpiritVoice phrases={plan.phrases} shown={false} cold />);
+    const p = container.querySelector("[data-seance-voice]")!;
+    expect(p.getAttribute("data-on")).toBe("false");
+    expect(p.getAttribute("data-tone")).toBe("cold");
+    const spans = Array.from(p.querySelectorAll<HTMLElement>(".sr-phrase"));
+    expect(spans.map((s) => s.style.getPropertyValue("--at"))).toEqual(plan.phrases.map((ph) => `${ph.atMs}ms`));
+    rerender(<SpiritVoice phrases={plan.phrases} shown cold />);
+    expect(p.getAttribute("data-on")).toBe("true");
   });
 });

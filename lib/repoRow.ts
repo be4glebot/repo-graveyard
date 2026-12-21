@@ -6,8 +6,6 @@
  * validated repositories ever become creatures.
  *
  * Pure (no clock, no I/O apart from `console.warn`) and total (never throws).
- *
- * Requirements: 1.3, 1.8
  */
 
 import { z } from "zod";
@@ -40,7 +38,7 @@ const MAX_INT32 = 2_147_483_647;
 
 const count = z.number().int().nonnegative();
 
-/** Enforces the Req 1.3 ranges. */
+/** Clamps and validates the row ranges. */
 export const repoRowSchema = z.object({
   name: z.string(),
   description: z.string().nullable(),

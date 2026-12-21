@@ -1,46 +1,54 @@
 "use client";
 
 /**
- * The Lights toggle cutscene (daytime-lights-on, task 17.6).
+ * The Lights toggle cutscene.
  *
- * Two parts:
- *
- *  - `useThemeTransition`: the controller. `request(target)` plays the pure plan
- *    from `lib/theme-transition.ts`, commits the theme at the plan's `commitAt`
- *    and exposes `transitioning` so the Lights toggle can be disabled. Timers
- *    are cleared on unmount, `skip` is idempotent and a safety timeout commits
- *    the final theme at `total + SAFETY_MS`, so the theme can never be stuck.
- *    Requests while a transition plays are ignored. Without `matchMedia` (no
- *    way to know the motion preference) the theme is applied instantly.
+ *  - `useThemeTransition`: the controller. `request(target)` plays the plan
+ *    from `lib/theme-transition.ts`: it advances through the plan boundaries
+ *    on timers, commits the theme at `commitAt` (hidden under the dark beat),
+ *    and HOLDS at two gates: before going dark until the target theme's key
+ *    art is decoded, and before the reveal until the committed scene's
+ *    on-screen images are decoded (each bounded by a timeout). `stage` is the
+ *    latest boundary reached, so React renders only at beat changes; all
+ *    motion inside a beat is CSS (`app/styles/transitions.css`).
+ *    `transitioning` disables the toggle; `skip` jumps to the end; requests
+ *    during a transition are ignored. The art for the other theme is warmed
+ *    while the page is idle, so the gates normally pass at once.
  *  - `ThemeTransition`: the full-screen, aria-hidden overlay. Click or Escape
- *    skips. It unmounts when the plan ends, so it never keeps pointer events.
+ *    skips. It unmounts when the plan ends.
  *
- * Art: the fog uses the existing `fog-wisps` strip and the moon the existing
- * `moon.webp`, both through `themeArt`. Everything else is CSS. Colours come
- * from `@theme` tokens in `app/globals.css`.
+ * Lights off: the real scene cools and dims, the lamps falter twice (shallow
+ * dips, no flashes), it goes dark, and night is revealed through a soft iris
+ * that opens from the moon while the moon rises; the creatures then fade up
+ * in a 40 ms stagger. Lights on: a warm dawn wash grows from the moon's slot,
+ * the day commits under it, and it lifts as the sun rises.
  */
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { motion } from "framer-motion";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { getImageProps } from "next/image";
 
 import {
+  ART_GATE_TIMEOUT_MS,
+  DOM_GATE_TIMEOUT_MS,
+  NIGHT_BEATS,
   STEP_IDS,
   activeSteps,
   finalTheme,
+  planBoundaries,
   planTransition,
   type StepId,
   type TransitionPlan,
 } from "@/lib/theme-transition";
 import { themeArt, type Theme } from "@/lib/theme-art";
 
-/** Extra time after the plan's total before the safety timeout commits. */
+/** Extra time after the longest possible run before the safety commit. */
 export const SAFETY_MS = 500;
 
 export interface UseThemeTransitionOptions {
   theme: Theme;
   setTheme: (theme: Theme) => void;
   reducedMotion: boolean;
-  /** Called once at the lightning flash step (day to night only). */
+  /** @deprecated The cutscene no longer flashes; never called. */
   onFlash?: () => void;
 }
 
@@ -55,43 +63,139 @@ export interface ThemeTransitionController {
   stage: number;
 }
 
+/* ------------------------------------------------------------------------ */
+/* Art warm-up and decode gates                                              */
+/* ------------------------------------------------------------------------ */
+
+const warmed = new Map<string, Promise<void>>();
+
+function decodeOnce(key: string, make: () => HTMLImageElement): Promise<void> {
+  const hit = warmed.get(key);
+  if (hit) return hit;
+  const img = make();
+  const p = (typeof img.decode === "function" ? img.decode() : Promise.resolve()).catch(
+    () => undefined,
+  );
+  warmed.set(key, p);
+  return p;
+}
+
+/** Warm a next/image source exactly as `<Image fill sizes=…>` would request it. */
+function warmNextImage(src: string, sizes: string): Promise<void> {
+  return decodeOnce(`${src}|${sizes}`, () => {
+    const { props } = getImageProps({ src, alt: "", fill: true, sizes });
+    const img = new window.Image();
+    if (props.sizes) img.sizes = props.sizes;
+    if (props.srcSet) img.srcset = props.srcSet;
+    img.src = props.src;
+    return img;
+  });
+}
+
+/** Warm a plain CSS background asset. */
+function warmRaw(src: string): Promise<void> {
+  return decodeOnce(src, () => {
+    const img = new window.Image();
+    img.src = src;
+    return img;
+  });
+}
+
+/** Key art for `theme` on the current view, decoded. Never rejects. */
+function warmThemeArt(theme: Theme): Promise<void> {
+  if (typeof window === "undefined") return Promise.resolve();
+  const view = document.querySelector<HTMLElement>("#scene-root")?.dataset.view ?? "map";
+  const jobs: Promise<void>[] = [];
+  if (view === "map") {
+    jobs.push(
+      warmNextImage(themeArt(theme, "/art/bg-far.webp"), "106vw"),
+      warmRaw(themeArt(theme, "/art/mg-fence.webp")),
+      warmRaw(themeArt(theme, "/art/mg-fence-tile.webp")),
+      warmRaw(themeArt(theme, "/art/fg-frame.webp")),
+    );
+  } else {
+    const plate = themeArt(theme, `/art/place-${view}.webp`);
+    jobs.push(warmNextImage(plate, "100vw"), warmRaw(plate));
+  }
+  // The moon has no day twin and the sun no night one: themeArt passes both
+  // through unchanged, which keeps every art path behind the one resolver.
+  jobs.push(
+    theme === "night"
+      ? warmNextImage(themeArt("night", "/art/moon.webp"), "130px")
+      : warmNextImage(themeArt("day", "/art/day/sun.webp"), "130px"),
+  );
+  return Promise.all(jobs).then(() => undefined);
+}
+
+/** Every on-screen image in the scene, decoded. Never rejects. */
+function sceneImagesDecoded(): Promise<void> {
+  const root = document.getElementById("scene-root");
+  if (!root) return Promise.resolve();
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const imgs = [...root.querySelectorAll("img")].filter((img) => {
+    const r = img.getBoundingClientRect();
+    return r.width > 0 && r.bottom > 0 && r.right > 0 && r.top < vh && r.left < vw;
+  });
+  return Promise.all(imgs.slice(0, 40).map((img) => img.decode().catch(() => undefined))).then(
+    () => undefined,
+  );
+}
+
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, Math.max(0, ms)));
+const frames = (n: number) =>
+  new Promise<void>((resolve) => {
+    const step = (left: number) =>
+      left <= 0 ? resolve() : requestAnimationFrame(() => step(left - 1));
+    step(n);
+  });
+const within = (p: Promise<void>, ms: number) => Promise.race([p, sleep(ms)]);
+
+/* ------------------------------------------------------------------------ */
+/* Controller                                                                */
+/* ------------------------------------------------------------------------ */
+
 export function useThemeTransition({
   theme,
   setTheme,
   reducedMotion,
-  onFlash,
 }: UseThemeTransitionOptions): ThemeTransitionController {
   const [run, setRun] = useState<{ plan: TransitionPlan; stage: number } | null>(null);
 
   const themeRef = useRef(theme);
   const setThemeRef = useRef(setTheme);
-  const onFlashRef = useRef(onFlash);
-  const activeRef = useRef<TransitionPlan | null>(null);
+  const activeRef = useRef<{ plan: TransitionPlan; cancelled: boolean } | null>(null);
   const committedRef = useRef(false);
-  const timersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const safetyRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     themeRef.current = theme;
     setThemeRef.current = setTheme;
-    onFlashRef.current = onFlash;
   });
 
-  const clearTimers = useCallback((): void => {
-    for (const id of timersRef.current) clearTimeout(id);
-    timersRef.current = [];
-  }, []);
+  // Warm the other theme's art while the page is idle.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const other: Theme = theme === "day" ? "night" : "day";
+    const idle =
+      (window as Window & { requestIdleCallback?: (cb: () => void) => number })
+        .requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1200));
+    idle(() => void warmThemeArt(other));
+  }, [theme]);
 
   const finish = useCallback((): void => {
-    const plan = activeRef.current;
-    clearTimers();
-    if (!plan) return;
+    const active = activeRef.current;
+    if (safetyRef.current) clearTimeout(safetyRef.current);
+    safetyRef.current = null;
+    if (!active) return;
+    active.cancelled = true;
     activeRef.current = null;
     if (!committedRef.current) {
       committedRef.current = true;
-      setThemeRef.current(finalTheme(plan));
+      setThemeRef.current(finalTheme(active.plan));
     }
     setRun(null);
-  }, [clearTimers]);
+  }, []);
 
   const request = useCallback(
     (target: Theme): void => {
@@ -104,47 +208,59 @@ export function useThemeTransition({
       const plan = planTransition(themeRef.current, target, reducedMotion);
       if (plan.total === 0) return;
 
-      activeRef.current = plan;
+      const active = { plan, cancelled: false };
+      activeRef.current = active;
       committedRef.current = false;
       setRun({ plan, stage: 0 });
 
-      const times = new Set<number>([plan.commitAt, plan.total]);
-      for (const step of plan.steps) {
-        times.add(step.start);
-        times.add(step.end);
-      }
-      times.delete(0);
-      const flashAt = plan.steps.find((s) => s.id === STEP_IDS.flash)?.start ?? null;
+      const artReady = warmThemeArt(target);
+      safetyRef.current = setTimeout(
+        finish,
+        plan.total + ART_GATE_TIMEOUT_MS + DOM_GATE_TIMEOUT_MS + SAFETY_MS,
+      );
 
-      for (const at of times) {
-        timersRef.current.push(
-          setTimeout(() => {
-            if (activeRef.current !== plan) return;
-            if (at >= plan.commitAt && !committedRef.current) {
-              committedRef.current = true;
-              setThemeRef.current(finalTheme(plan));
-            }
-            if (flashAt !== null && at === flashAt) onFlashRef.current?.();
-            if (at >= plan.total) {
-              finish();
-            } else {
-              setRun((cur) => (cur && cur.plan === plan ? { plan, stage: at } : cur));
-            }
-          }, at),
-        );
-      }
-      timersRef.current.push(setTimeout(finish, plan.total + SAFETY_MS));
+      void (async () => {
+        const t0 = performance.now();
+        let held = 0;
+        for (const at of planBoundaries(plan)) {
+          await sleep(t0 + at + held - performance.now());
+          if (active.cancelled) return;
+          if (at === plan.gates.art) {
+            const w = performance.now();
+            await within(artReady, ART_GATE_TIMEOUT_MS);
+            held += performance.now() - w;
+            if (active.cancelled) return;
+          }
+          if (at >= plan.commitAt && !committedRef.current) {
+            committedRef.current = true;
+            setThemeRef.current(finalTheme(plan));
+          }
+          if (at === plan.gates.dom) {
+            const w = performance.now();
+            await frames(2);
+            await within(sceneImagesDecoded(), DOM_GATE_TIMEOUT_MS);
+            held += performance.now() - w;
+            if (active.cancelled) return;
+          }
+          if (at >= plan.total) {
+            finish();
+            return;
+          }
+          setRun((cur) => (cur && cur.plan === plan ? { plan, stage: at } : cur));
+        }
+      })();
     },
     [reducedMotion, finish],
   );
 
-  // Never leave timers behind.
+  // Never leave a run behind.
   useEffect(
     () => () => {
-      clearTimers();
+      if (activeRef.current) activeRef.current.cancelled = true;
       activeRef.current = null;
+      if (safetyRef.current) clearTimeout(safetyRef.current);
     },
-    [clearTimers],
+    [],
   );
 
   return {
@@ -156,6 +272,10 @@ export function useThemeTransition({
   };
 }
 
+/* ------------------------------------------------------------------------ */
+/* Overlay                                                                   */
+/* ------------------------------------------------------------------------ */
+
 export interface ThemeTransitionProps {
   plan: TransitionPlan | null;
   /** Latest plan boundary reached, in ms. */
@@ -164,10 +284,30 @@ export interface ThemeTransitionProps {
   onSkip: () => void;
 }
 
-const FILL = "absolute inset-0";
+/** Elements that fade up in the settle beat (map groups, place creatures). */
+const CREATURE_SELECTOR = [
+  '[data-testid$="-representatives"]',
+  '[data-testid="scatter-creature"]',
+  '[data-testid="world-creature"]',
+  "[data-creature-name]",
+].join(",");
 
-function isOn(plan: TransitionPlan, stage: number, ...ids: StepId[]): boolean {
-  return activeSteps(plan, stage).some((s) => ids.includes(s.id));
+function sceneEl<T extends Element = HTMLElement>(selector: string): T | null {
+  return document.querySelector<T & Element>(`#scene-root ${selector}`);
+}
+
+/** The moon (or sun) centre in viewport px, or a sky-corner fallback. */
+function celestialOrigin(): { x: number; y: number } {
+  const el = sceneEl("[data-moon-source]") ?? sceneEl("[data-sun-source]");
+  const r = el?.getBoundingClientRect();
+  if (r && r.width > 0 && r.bottom > 0 && r.top < window.innerHeight) {
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  }
+  return { x: window.innerWidth * 0.76, y: window.innerHeight * 0.14 };
+}
+
+function beatOf(plan: TransitionPlan, stage: number): StepId | "done" {
+  return activeSteps(plan, stage)[0]?.id ?? "done";
 }
 
 export default function ThemeTransition({
@@ -177,6 +317,10 @@ export default function ThemeTransition({
   onSkip,
 }: ThemeTransitionProps) {
   const active = plan !== null;
+  const rootRef = useRef<HTMLDivElement>(null);
+  const beat = plan ? beatOf(plan, stage) : "done";
+  const toNight = plan?.target === "night";
+  const skipRef = useRef<() => void>(onSkip);
 
   useEffect(() => {
     if (!active) return;
@@ -184,174 +328,148 @@ export default function ThemeTransition({
       if (event.key === "Escape") {
         event.preventDefault();
         event.stopPropagation();
-        onSkip();
+        skipRef.current();
       }
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [active, onSkip]);
+  }, [active]);
+
+  // Iris origin: re-measured at each beat (the moon only exists after commit).
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    if (!root || !plan) return;
+    const { x, y } = celestialOrigin();
+    root.style.setProperty("--ox", `${Math.round(x)}px`);
+    root.style.setProperty("--oy", `${Math.round(y)}px`);
+  }, [plan, stage]);
+
+  // Choreography on the real scene (Web Animations, no React renders). The
+  // animations are left to run out on their own (fill "backwards" leaves no
+  // residue); a skip fast-forwards every one of them.
+  const animsRef = useRef<Animation[]>([]);
+  useEffect(() => {
+    if (!plan || reducedMotion || typeof document === "undefined") return;
+    const push = (a: Animation | undefined) => {
+      if (a) animsRef.current.push(a);
+    };
+    const ease = "cubic-bezier(0.16, 1, 0.3, 1)";
+    if (toNight && beat === STEP_IDS.lightsDim) {
+      push(
+        sceneEl("[data-sun-source]")?.animate?.(
+          [
+            { translate: "0 0", opacity: 1 },
+            { translate: "0 40px", opacity: 0 },
+          ],
+          {
+            duration: NIGHT_BEATS.dimEnd + 200,
+            easing: "cubic-bezier(0.55, 0, 0.75, 0.3)",
+            fill: "forwards",
+          },
+        ),
+      );
+    }
+    if (toNight && beat === STEP_IDS.moonReveal) {
+      const revealMs = NIGHT_BEATS.revealEnd - NIGHT_BEATS.revealStart;
+      push(
+        sceneEl("[data-moon-source]")?.animate?.(
+          [
+            { translate: "0 24px", opacity: 0.25 },
+            { translate: "0 0", opacity: 1 },
+          ],
+          { duration: revealMs, easing: ease, fill: "backwards" },
+        ),
+      );
+      const vh = window.innerHeight;
+      [...document.querySelectorAll<HTMLElement>(`#scene-root :is(${CREATURE_SELECTOR})`)]
+        .filter((el) => {
+          const r = el.getBoundingClientRect();
+          return r.width > 0 && r.bottom > 0 && r.top < vh;
+        })
+        .slice(0, 12)
+        .forEach((el, i) => {
+          push(
+            el.animate?.(
+              [
+                { opacity: 0, translate: "0 8px" },
+                { opacity: 1, translate: "0 0" },
+              ],
+              { duration: 300, delay: revealMs - 180 + i * 40, easing: ease, fill: "backwards" },
+            ),
+          );
+        });
+    }
+    if (!toNight && beat === STEP_IDS.dayAppear) {
+      push(
+        sceneEl("[data-sun-source]")?.animate?.(
+          [
+            { translate: "0 20px", opacity: 0 },
+            { translate: "0 0", opacity: 1 },
+          ],
+          { duration: 600, easing: ease, fill: "backwards" },
+        ),
+      );
+    }
+  }, [plan, beat, toNight, reducedMotion]);
+
+  const skip = useCallback((): void => {
+    for (const a of animsRef.current) a.finish();
+    animsRef.current = [];
+    onSkip();
+  }, [onSkip]);
+
+  useEffect(() => {
+    skipRef.current = skip;
+    if (!active) animsRef.current = [];
+  }, [skip, active]);
 
   if (!plan) return null;
 
-  const toNight = plan.target === "night";
-  const crossfade = isOn(plan, stage, STEP_IDS.crossfade);
-
   return (
     <div
+      ref={rootRef}
       aria-hidden="true"
       data-testid="theme-transition"
       data-direction={toNight ? "to-night" : "to-day"}
       data-reduced={reducedMotion ? "true" : "false"}
-      onClick={onSkip}
-      className="fixed inset-0 z-[70] cursor-pointer overflow-hidden"
+      data-beat={beat}
+      onClick={skip}
+      className="rg-tt"
     >
-      {crossfade ? (
-        <motion.div
-          data-testid="tt-crossfade"
-          className={FILL}
-          style={{ backgroundColor: "var(--color-tt-wash)" }}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: [0, 1, 0] }}
-          transition={{ duration: 0.2, ease: "linear" }}
-        />
-      ) : null}
-
-      {!reducedMotion && toNight ? <NightFall plan={plan} stage={stage} /> : null}
-      {!reducedMotion && !toNight ? <DayBreak plan={plan} stage={stage} /> : null}
+      {reducedMotion ? (
+        <div data-testid="tt-crossfade" className="rg-tt__xfade" />
+      ) : toNight ? (
+        <NightFall beat={beat} />
+      ) : (
+        <DayBreak beat={beat} />
+      )}
     </div>
   );
 }
 
-function NightFall({ plan, stage }: { plan: TransitionPlan; stage: number }) {
-  const dusk = isOn(plan, stage, STEP_IDS.sunSet, STEP_IDS.skyDusk);
-  const flicker = isOn(plan, stage, STEP_IDS.flicker);
-  const flash = isOn(plan, stage, STEP_IDS.flash);
-  const fogIn = isOn(plan, stage, STEP_IDS.fogIn);
-  const fogThin = isOn(plan, stage, STEP_IDS.fogThin);
-  const moon = isOn(plan, stage, STEP_IDS.moonRise);
-  const nightIn = isOn(plan, stage, STEP_IDS.nightFadeIn);
-
-  // The dark veil: clear while dusk plays, flickers twice, then holds black
-  // until the night scene fades in underneath.
-  const veilAnimate = nightIn
-    ? { opacity: 0 }
-    : flicker
-      ? { opacity: [0.2, 0.85, 0.3, 0.9, 0.5, 1] }
-      : stage >= 1600
-        ? { opacity: 1 }
-        : { opacity: 0 };
-  const veilDuration = nightIn ? 0.4 : flicker ? 0.8 : 0.05;
-
+function NightFall({ beat }: { beat: StepId | "done" }) {
+  const preReveal =
+    beat === STEP_IDS.lightsDim || beat === STEP_IDS.lampsFalter || beat === STEP_IDS.dark;
   return (
     <>
-      {dusk ? (
+      {preReveal ? (
         <>
-          <motion.div
-            data-testid="tt-dusk"
-            className={FILL}
-            style={{
-              backgroundImage:
-                "linear-gradient(to bottom, var(--color-tt-dusk-purple), var(--color-tt-dusk-orange))",
-            }}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.8 }}
-          />
-          <motion.div
-            data-testid="tt-sun"
-            className="absolute left-1/2 top-[20%] h-24 w-24 -translate-x-1/2 rounded-full"
-            style={{
-              backgroundColor: "var(--color-tt-sun)",
-              boxShadow: "0 0 80px 30px var(--color-tt-sun-glow)",
-            }}
-            initial={{ y: 0, opacity: 1 }}
-            animate={{ y: "60vh", opacity: 0 }}
-            transition={{ duration: 0.8, ease: "easeIn" }}
-          />
+          <div data-testid="tt-grade" className="rg-tt__grade" />
+          <div data-testid="tt-shade" className="rg-tt__shade" data-beat={beat} />
         </>
       ) : null}
-
-      <motion.div
-        data-testid="tt-veil"
-        className={FILL}
-        style={{ backgroundColor: "var(--color-tt-dark)" }}
-        initial={false}
-        animate={veilAnimate}
-        transition={{ duration: veilDuration, ease: "linear" }}
-      />
-
-      {flash ? (
-        <motion.div
-          data-testid="tt-flash"
-          className={FILL}
-          style={{ backgroundColor: "var(--color-tt-flash)" }}
-          initial={{ opacity: 1 }}
-          animate={{ opacity: [1, 0, 0.6, 0] }}
-          transition={{ duration: 0.3, ease: "linear" }}
-        />
-      ) : null}
-
-      {moon ? (
-        <motion.div
-          data-testid="tt-moon"
-          className="absolute right-[15%] top-[10%] h-32 w-32 bg-contain bg-center bg-no-repeat"
-          style={{ backgroundImage: `url(${themeArt("night", "/art/moon.webp")})` }}
-          initial={{ y: "40vh", opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          transition={{ duration: 0.7, ease: "easeOut" }}
-        />
-      ) : null}
-
-      {fogIn || fogThin ? (
-        <motion.div
-          data-testid="tt-fog"
-          className="absolute inset-x-0 bottom-0 h-[70%] bg-repeat-x"
-          style={{
-            backgroundImage: `url(${themeArt("night", "/art/fog-wisps.webp")})`,
-            backgroundSize: "auto 100%",
-            backgroundPosition: "bottom",
-            maskImage: "linear-gradient(to top, black 60%, transparent)",
-            WebkitMaskImage: "linear-gradient(to top, black 60%, transparent)",
-          }}
-          initial={{ y: "100%", opacity: 0.9 }}
-          animate={fogThin ? { y: 0, opacity: 0.25 } : { y: 0, opacity: 0.9 }}
-          transition={{ duration: fogThin ? 0.4 : 0.7, ease: "easeOut" }}
-        />
+      {beat === STEP_IDS.dark ? <div className="rg-tt__glow" /> : null}
+      {beat === STEP_IDS.moonReveal ? (
+        <>
+          <div data-testid="tt-veil" className="rg-tt__veil" />
+          <div className="rg-tt__bloom" />
+        </>
       ) : null}
     </>
   );
 }
 
-function DayBreak({ plan, stage }: { plan: TransitionPlan; stage: number }) {
-  const sunrise = isOn(plan, stage, STEP_IDS.sunrise);
-  const appear = isOn(plan, stage, STEP_IDS.dayAppear);
-  const gold = isOn(plan, stage, STEP_IDS.warmGold, STEP_IDS.dayAppear);
-
-  return (
-    <>
-      {gold ? (
-        <motion.div
-          data-testid="tt-gold"
-          className={FILL}
-          style={{ backgroundColor: "var(--color-tt-gold)" }}
-          initial={{ opacity: appear ? 1 : 0 }}
-          animate={{ opacity: appear ? 0 : 1 }}
-          transition={{ duration: appear ? 0.4 : 0.8, ease: "easeInOut" }}
-        />
-      ) : null}
-      {sunrise ? (
-        <motion.div
-          data-testid="tt-sunrise"
-          className="absolute left-1/2 top-[30%] h-24 w-24 -translate-x-1/2 rounded-full"
-          style={{
-            backgroundColor: "var(--color-tt-sun)",
-            boxShadow: "0 0 80px 30px var(--color-tt-sun-glow)",
-          }}
-          initial={{ y: "40vh", opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          transition={{ duration: 0.8, ease: "easeOut" }}
-        />
-      ) : null}
-    </>
-  );
+function DayBreak({ beat }: { beat: StepId | "done" }) {
+  if (beat !== STEP_IDS.dawnWash && beat !== STEP_IDS.dayAppear) return null;
+  return <div data-testid="tt-dawn" className="rg-tt__dawn" data-beat={beat} />;
 }

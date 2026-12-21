@@ -9,30 +9,28 @@
  * `TurningSoon | null`. This keeps the component free of any clock read and
  * leaves the "render only when a ghost has ≤30 whole days left" gate to the
  * pure function: a `null` result means nothing qualifies and the notice renders
- * nothing (Req 7.8).
+ * nothing.
  *
  * Activating the notice selects that ghost's creature via the `onSelect`
  * callback, raising the ghost's repo name exactly as a creature button would
- * (Req 7.9). The notice is a focusable `<button>` so keyboard users reach it;
+ *. The notice is a focusable `<button>` so keyboard users reach it;
  * because its only behavior is to invoke a prop callback, it stays a shared /
  * presentational component (no `"use client"`) that the client `SceneView`
  * renders.
  *
  * On the estate map the notice additionally carries an opt-in **"Go to it"**
- * action (estate-map Req 12.1–12.6): when the optional `onGoTo` callback is
+ * action: when the optional `onGoTo` callback is
  * supplied, a second keyboard-focusable control renders inside the notice and,
  * on activation, raises the ghost's repo name so `SceneView` can jump straight
  * into The Restless Sky on the exact plot holding that ghost. The action only
  * exists while a turning-soon ghost exists — the whole notice already returns
- * `null` otherwise, so no "Go to it" renders when nothing qualifies (Req 12.6).
+ * `null` otherwise, so no "Go to it" renders when nothing qualifies.
  * The action is opt-in: the existing full-scene usage passes no `onGoTo`, so it
  * is unaffected and renders only the original notice.
  *
  * Styling is the crimson-700 fill / crimson-400 border-and-glow treatment in
  * the narrative (IM Fell English) face, all from `@theme` tokens — no hardcoded
- * hex (Req 7.8).
- *
- * Requirements: 7.8, 7.9, 12.1, 12.2, 12.6
+ * hex.
  */
 
 import type { CSSProperties } from "react";
@@ -51,11 +49,11 @@ export interface TurningSoonProps {
   turningSoon: TurningSoonResult | null;
   /**
    * Raised with the turning-soon ghost's repo name when the notice is
-   * activated, selecting that ghost's creature (Req 7.9).
+   * activated, selecting that ghost's creature.
    */
   onSelect?: (name: string) => void;
   /**
-   * Opt-in estate-map "Go to it" action (Req 12.1–12.6). When supplied, a
+   * Opt-in estate-map "Go to it" action. When supplied, a
    * second keyboard-focusable control renders inside the notice and raises the
    * ghost's repo name on activation so the parent can jump into the sky place
    * on the exact plot holding the ghost. When omitted (the full-scene usage),
@@ -71,9 +69,9 @@ export default function TurningSoon({
 }: TurningSoonProps) {
   const { theme } = useTheme();
   // No qualifying ghost → render nothing. `pickTurningSoon` already applied the
-  // ≤30-whole-days window, so a non-null value is always inside it (Req 7.8).
+  // ≤30-whole-days window, so a non-null value is always inside it.
   // This single gate is also why the "Go to it" action never renders without a
-  // turning-soon ghost (estate-map Req 12.6).
+  // turning-soon ghost.
   if (turningSoon === null) {
     return null;
   }
@@ -84,30 +82,23 @@ export default function TurningSoon({
   // count from the pure selector, so no rounding happens here.
   const dayLabel = daysLeft === 1 ? "day" : "days";
 
-  // Shared crimson treatment for the notice chrome — all tokens, no hex.
-  const isDay = theme === "day";
   const noticeStyle = {
-    backgroundColor: isDay
-      ? "var(--color-day-gold-bg)"
-      : "var(--color-crimson-700)",
-    borderColor: isDay
-      ? "var(--color-day-gold-border)"
-      : "var(--color-crimson-400)",
-    color: isDay ? "var(--color-day-gold-ink)" : "var(--color-scene-fg)",
     "--pulse-period": `${turningPulseSeconds(daysLeft)}s`,
   } as CSSProperties;
-  const dayClass = isDay ? "turning-soon-day" : "";
 
   const label = (
-    <span>
-      {name} {phrase}
-      {theme === "day" ? " · " : " "}
-      {daysLeft} {dayLabel}
+    <span className="inline-flex items-center gap-2">
+      <span aria-hidden="true" className="turning-soon-dot" />
+      <span>
+        <span className="font-fact text-bone">{name}</span>{" "}
+        <span className="text-ash">{phrase}</span>{" "}
+        <span className="text-bone">
+          {daysLeft} {dayLabel}
+        </span>
+      </span>
     </span>
   );
 
-  // Full-scene usage (no `onGoTo`): keep the original single focusable button
-  // that selects the ghost on activation, so existing behavior is unchanged.
   if (!onGoTo) {
     return (
       <button
@@ -115,14 +106,7 @@ export default function TurningSoon({
         onClick={() => onSelect?.(name)}
         data-testid="scene-turning-soon"
         data-days-left={daysLeft}
-        className={[
-          "turning-soon-pulse inline-flex items-center gap-2 rounded-md border px-3 py-1.5",
-          dayClass,
-          "font-[family-name:var(--font-narrative)] italic leading-snug",
-          "cursor-pointer transition-[transform,filter] duration-200 ease-out",
-          "motion-safe:hover:scale-[1.03]",
-          "outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-candle-400)]",
-        ].join(" ")}
+        className="turning-soon ui-focus cursor-pointer"
         style={noticeStyle}
       >
         {label}
@@ -130,22 +114,11 @@ export default function TurningSoon({
     );
   }
 
-  // Estate-map usage (opt-in `onGoTo`): the notice becomes a container holding
-  // the countdown text and a dedicated, keyboard-focusable "Go to it" action.
-  // A <button> cannot nest inside a <button>, so the wrapper is a plain element
-  // and the "Go to it" control is the single interactive child. It is reachable
-  // by keyboard focus and activatable by click and by Enter/Space (native
-  // <button> semantics), and on activation raises the ghost's name so the
-  // parent can jump straight to it (Req 12.1, 12.2).
   return (
     <div
       data-testid="scene-turning-soon"
       data-days-left={daysLeft}
-      className={[
-        "turning-soon-pulse inline-flex max-w-full flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-md border px-3 py-1.5",
-        dayClass,
-        "font-[family-name:var(--font-narrative)] italic leading-snug",
-      ].join(" ")}
+      className="turning-soon"
       style={noticeStyle}
     >
       {label}
@@ -153,21 +126,9 @@ export default function TurningSoon({
         type="button"
         onClick={() => onGoTo(name)}
         data-testid="scene-turning-soon-goto"
-        className={[
-          "inline-flex items-center rounded border px-2 py-0.5 not-italic",
-          "text-sm font-[family-name:var(--font-display)] uppercase tracking-wide",
-          "cursor-pointer transition-[transform,filter] duration-200 ease-out",
-          "motion-safe:hover:scale-[1.05]",
-          "outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-candle-400)]",
-        ].join(" ")}
-        style={{
-          borderColor: isDay
-            ? "var(--color-day-gold-border)"
-            : "var(--color-crimson-400)",
-          color: isDay ? "var(--color-day-gold-ink)" : "var(--color-scene-fg)",
-        }}
+        className="ui-btn ui-btn-ghost h-7 min-h-0 px-2 text-xs text-candle"
       >
-        Go to it
+        Go to it →
       </button>
     </div>
   );

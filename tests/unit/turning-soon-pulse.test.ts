@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import fc from "fast-check";
 import { PULSE_HZ_MAX, PULSE_HZ_MIN, turningPulseHz, turningPulseSeconds } from "@/lib/turning-pulse";
 
-const css = readFileSync("app/globals.css", "utf8");
+const css = readFileSync("app/styles/tokens.css", "utf8");
 
 describe("turning-soon pulse rate", () => {
   it("is ~0.6 Hz at 30 days and ~1.4 Hz at 3 days or fewer", () => {
@@ -27,26 +27,13 @@ describe("turning-soon pulse rate", () => {
     expect(Number.isNaN(turningPulseHz(Number.NaN))).toBe(false);
   });
 
-  it("CSS: opacity/transform-only glow keyframes, static under reduced motion", () => {
-    const kf = /@keyframes turning-soon-glow\s*\{([\s\S]*?\n\})/.exec(css)?.[1] ?? "";
+  it("CSS: the ping animates transform and opacity only, and holds still under reduced motion", () => {
+    const kf = /@keyframes turning-soon-ping\s*\{([\s\S]*?)\n  \}/.exec(css)?.[1] ?? "";
+    expect(kf).toContain("transform");
     expect(kf).toContain("opacity");
-    expect(kf.replace(/opacity|transform/g, "")).not.toMatch(/(filter|box-shadow|width|height|top|left):/);
-    const rm = css.slice(css.indexOf(".turning-soon-pulse::after", css.indexOf("@keyframes turning-soon-glow")));
-    expect(rm).toMatch(/animation:\s*none/);
-  });
-});
-
-describe("turning-soon whole-notice beat (task 25.1)", () => {
-  it("animates the container itself with scale + opacity, opacity never below 0.85", () => {
-    const rule = /\.turning-soon-pulse\s*\{[^}]*animation:\s*turning-soon-beat var\(--pulse-period/.test(css);
-    expect(rule).toBe(true);
-    const kf = /@keyframes turning-soon-beat\s*\{([\s\S]*?\n\})/.exec(css)?.[1] ?? "";
-    expect(kf).toContain("scale(1.04)");
-    const opacities = [...kf.matchAll(/opacity:\s*([\d.]+)/g)].map((m) => Number(m[1]));
-    expect(Math.min(...opacities)).toBeGreaterThanOrEqual(0.85);
-  });
-  it("is static with a stronger glow under reduced motion", () => {
-    const rm = css.slice(css.lastIndexOf("@media (prefers-reduced-motion: reduce)", css.indexOf("/* ===== end Explorable Worlds")));
-    expect(rm).toMatch(/\.turning-soon-pulse\s*\{[^}]*animation:\s*none[^}]*box-shadow/);
+    expect(kf).not.toMatch(/box-shadow|filter|width|height/);
+    expect(css).toMatch(/\.turning-soon-dot::after\s*\{[^}]*animation:\s*turning-soon-ping var\(--pulse-period/);
+    const rm = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce) {\n    .turning-soon-dot::after"));
+    expect(rm).toMatch(/\.turning-soon-dot::after\s*\{[^}]*animation:\s*none/);
   });
 });

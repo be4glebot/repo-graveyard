@@ -17,23 +17,20 @@
  * the live `/g/[username]` path threads `renderedAt` through `GraveyardView`.
  * This mirrors the live flow (`loadGraveyard` returns raw `RepoFacts`; the view
  * layer classifies) and keeps this module's one responsibility — read + verify
- * the bundled estate — testable in isolation (Req 1.4, 12.8).
+ * the bundled estate — testable in isolation.
  *
  * The result/error shape intentionally reuses the shared `Result<T, E>` from
  * `lib/github` but carries its OWN `EstateError`, not the GitHub `LoadError`
  * union: an estate failure is a bundle/validation problem, not a network
  * outcome, and the design renders it as a dedicated full-page `EstateErrorState`
  * rather than as a `SceneErrorState` keyed by `LoadError.kind` (design.md,
- * Req 12.8). Keeping `EstateError` separate avoids widening `LoadError` — which
  * would force an unrelated case into the exhaustive `LoadErrorMessage` switch.
  *
  * The fixture read is injectable (`deps.read`) so tests can drive a valid
  * fixture, a malformed one, or a missing-file throw without touching disk and
- * can assert no network transport is ever constructed (Req 1.4). The production
+ * can assert no network transport is ever constructed. The production
  * default dynamically imports the bundled JSON — a build-time asset, so there
  * is no filesystem or network access at request time.
- *
- * Requirements: 1.4, 12.8
  */
 
 import "server-only";
@@ -51,7 +48,7 @@ export type { Result, EstateFixture };
  * caller's point of view — the fixture is not usable — regardless of whether it
  * was missing, unparseable, or schema-invalid. `detail` carries a short
  * diagnostic for logs; it is never required to render the user-facing
- * full-page `EstateErrorState` (Req 12.8).
+ * full-page `EstateErrorState`.
  */
 export interface EstateError {
   kind: "invalid-estate";
@@ -101,7 +98,7 @@ function estateErrorDetail(error: unknown): string {
 /**
  * Loads and validates the bundled estate fixture.
  *
- * Flow (Req 1.4, 12.8):
+ * Flow:
  * 1. Read the bundled fixture via `deps.read` (default: the bundled JSON). A
  *    throw here — e.g. the asset is unavailable — is caught and surfaced as an
  *    `invalid-estate` error rather than propagating.

@@ -4,7 +4,7 @@
  * Zombie creature (client component).
  *
  * A thin wrapper over the shared `Creature` shell that selects the per-decay
- * motion variant for a zombie row (decay band 0–4, Req 6.5–6.6). Decay 0–2
+ * motion variant for a zombie row. Decay 0–2
  * lurch in place with progressively longer cycles; decay 3–4 stay mostly still
  * with a sudden twitch. The wrapper maps the row's decay level to the matching
  * `app/globals.css` keyframe class applied on the shell's staggered wrapper:
@@ -17,15 +17,13 @@
  *
  * Zombie motion is transform-only and uses no hero-gated filter layer, so no
  * inner `children` are needed — the shell renders the art alone.
- *
- * Requirements: 6.5, 6.6
  */
 
 import Creature, { type CreatureProps } from "./Creature";
 
 type ZombieProps = Omit<CreatureProps, "children" | "animationClassName">;
 
-/** Highest valid zombie decay band (Req 6.5–6.6). */
+/** Highest valid zombie decay band. */
 const ZOMBIE_DECAY_MAX = 4;
 
 /** Zombie decay level → motion utility class (from `app/globals.css`). */

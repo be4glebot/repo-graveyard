@@ -8,7 +8,7 @@
  * file; every other function takes an injectable `GraphqlTransport`, so tests
  * drive the logic with fakes and the token never leaks into the pure core.
  *
- * Boundaries (Requirements 1.1-1.7):
+ * Boundaries:
  * - `GRAVEYARD_QUERY` and `mapRepoNode` are pure and exported for tests.
  * - `fetchRepos` is async but deterministic given a transport: it paginates up
  *   to `maxRepos`, retries a single 5xx once, and maps transport failures onto
@@ -41,7 +41,8 @@ export type LoadError =
   | { kind: "invalid-username" }
   | { kind: "not-found" }
   | { kind: "rate-limited"; resetAt: string | null }
-  | { kind: "server-error"; detail?: string };
+  | { kind: "server-error"; detail?: string }
+  | { kind: "network"; detail?: string };
 
 /** A success-or-error result, mirroring a Rust-style `Result`. */
 export type Result<T, E> = { ok: true; value: T } | { ok: false; error: E };
@@ -111,6 +112,8 @@ export class TransportError extends Error {
   readonly headers: Record<string, string>;
   /** GraphQL error type/code strings (e.g. `NOT_FOUND`, `RATE_LIMITED`). */
   readonly codes: string[];
+  /** True when the request failed before any HTTP response arrived. */
+  readonly network: boolean;
 
   constructor(
     message: string,
@@ -118,6 +121,7 @@ export class TransportError extends Error {
       status?: number | null;
       headers?: Record<string, string>;
       codes?: string[];
+      network?: boolean;
     } = {},
   ) {
     super(message);
@@ -125,6 +129,7 @@ export class TransportError extends Error {
     this.status = options.status ?? null;
     this.headers = options.headers ?? {};
     this.codes = options.codes ?? [];
+    this.network = options.network ?? false;
   }
 }
 
@@ -286,7 +291,7 @@ function resetAtFromHeaders(headers: Record<string, string>): string | null {
 function serverErrorDetail(error: unknown): string {
   if (!(error instanceof TransportError)) {
     const message = error instanceof Error ? error.message : String(error);
-    return `unknown error: ${message.replace(/\s+/g, " ").trim().slice(0, 200)}`;
+    return `unknown error: ${cleanMessage(message)}`;
   }
   const parts: string[] = [];
   if (error.status !== null) {
@@ -295,15 +300,90 @@ function serverErrorDetail(error: unknown): string {
   if (error.codes.length > 0) {
     parts.push(`codes=${error.codes.join(",")}`);
   }
-  const message = error.message.replace(/\s+/g, " ").trim().slice(0, 200);
+  const message = cleanMessage(error.message);
   if (message.length > 0) {
     parts.push(`message=${message}`);
   }
   return parts.join(" ");
 }
 
+/** Collapses whitespace, redacts credential patterns and truncates. */
+function cleanMessage(message: string): string {
+  return message
+    .replace(/github_pat_\w+/g, "[redacted]")
+    .replace(/\bgh[pousr]_\w+/g, "[redacted]")
+    .replace(/\btoken\s+\S+/gi, "token [redacted]")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 200);
+}
+
+/** Node error codes that mean the connection itself failed. */
+const NETWORK_CODES: readonly string[] = [
+  "ENOTFOUND",
+  "ECONNREFUSED",
+  "ETIMEDOUT",
+  "ECONNRESET",
+  "EAI_AGAIN",
+  "UND_ERR_CONNECT_TIMEOUT",
+];
+
+/** How deep `isNetworkFailure` follows the `cause` chain. */
+const NETWORK_CAUSE_DEPTH = 4;
+
+/**
+ * True when a thrown value is a connection-level failure (DNS, refused, reset,
+ * timeout, abort, "fetch failed") with no HTTP response. Octokit reports these
+ * as a `RequestError` with status 500, so the status alone cannot tell them
+ * apart from a real server error. Pure; never throws.
+ */
+export function isNetworkFailure(error: unknown): boolean {
+  try {
+    if (typeof error !== "object" || error === null) {
+      return false;
+    }
+    if ((error as { response?: unknown }).response !== undefined) {
+      return false;
+    }
+    let node: unknown = error;
+    for (let depth = 0; depth <= NETWORK_CAUSE_DEPTH; depth++) {
+      if (typeof node !== "object" || node === null) {
+        return false;
+      }
+      const { name, code, message, cause } = node as {
+        name?: unknown;
+        code?: unknown;
+        message?: unknown;
+        cause?: unknown;
+      };
+      if (name === "AbortError") {
+        return true;
+      }
+      if (typeof code === "string" && NETWORK_CODES.includes(code)) {
+        return true;
+      }
+      if (typeof message === "string") {
+        const lower = message.toLowerCase();
+        if (
+          lower.includes("fetch failed") ||
+          NETWORK_CODES.some((c) => message.includes(c))
+        ) {
+          return true;
+        }
+      }
+      node = cause;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
 /** Maps a `TransportError` (or unknown throw) onto a `LoadError`. */
 function toLoadError(error: unknown): LoadError {
+  if (error instanceof TransportError ? error.network : isNetworkFailure(error)) {
+    return { kind: "network", detail: serverErrorDetail(error) };
+  }
   if (!(error instanceof TransportError)) {
     return { kind: "server-error", detail: serverErrorDetail(error) };
   }
@@ -343,7 +423,7 @@ function isServerError(error: unknown): boolean {
  * 504); re-requesting the same expensive page would just time out again, so the
  * retry shrinks `first` to `max(1, floor(first / 2))` to get under the budget.
  * A second 5xx (or any non-5xx error) propagates so the caller can discard
- * partial data and surface a server error (Req 1.7). Non-5xx failures are not
+ * partial data and surface a server error. Non-5xx failures are not
  * retried. A successful smaller page returns fewer nodes; the pagination loop
  * simply fetches the remainder on the next iteration via the cursor.
  */
@@ -380,7 +460,7 @@ async function requestPage(
  * Fetches up to `maxRepos` repositories for `login`, paginating with the
  * injected transport.
  *
- * Algorithm (Req 1.1, 1.2, 1.7):
+ * Algorithm:
  * 1. Each page requests `first = min(pageSize, maxRepos - collected)` with the
  *    running cursor, so at most `ceil(min(total, maxRepos) / pageSize)` calls
  *    are made.
@@ -389,8 +469,8 @@ async function requestPage(
  * 4. A persistent 5xx discards everything and returns `server-error`.
  *
  * Errors are mapped by `toLoadError`: a null owner or `NOT_FOUND` becomes
- * `not-found` (Req 1.5); 403/429/`RATE_LIMITED` becomes `rate-limited` with the
- * reset time (Req 1.6); anything else becomes `server-error`.
+ * `not-found`; 403/429/`RATE_LIMITED` becomes `rate-limited` with the
+ * reset time; anything else becomes `server-error`.
  */
 export async function fetchRepos(
   login: string,
@@ -410,7 +490,7 @@ export async function fetchRepos(
 
       const owner = data.repositoryOwner;
       if (owner === null) {
-        // A null owner means the login does not exist (Req 1.5).
+        // A null owner means the login does not exist.
         return { ok: false, error: { kind: "not-found" } };
       }
 
@@ -424,7 +504,7 @@ export async function fetchRepos(
       }
     } while (repos.length < maxRepos && hasNextPage);
   } catch (error) {
-    // Any failed (and non-recovered) page discards partial data (Req 1.7).
+    // Any failed (and non-recovered) page discards partial data.
     return { ok: false, error: toLoadError(error) };
   }
 
@@ -494,6 +574,10 @@ export function createGithubTransport(
           ),
           codes,
         });
+      }
+      if (isNetworkFailure(error)) {
+        const message = error instanceof Error ? error.message : "Network failure";
+        throw new TransportError(message, { status: null, network: true });
       }
       if (error instanceof RequestError) {
         throw new TransportError(error.message, {

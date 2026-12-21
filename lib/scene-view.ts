@@ -80,7 +80,7 @@ export const TOMBSTONE_TILT_HALF_LIFE_DAYS = 200;
 // Pure view-model functions (stubs — implemented in later tasks)
 // ---------------------------------------------------------------------------
 
-/** Art basename set the creature-image map is closed over (Req 4.6 / Property 1). */
+/** Art basename set the creature-image map is closed over. */
 export type CreatureBasename =
   | "ghost-0"
   | "ghost-1"
@@ -98,7 +98,7 @@ export type CreatureBasename =
 /**
  * Total map from (state, decayLevel) → art basename. Clamps decayLevel into the
  * valid band for defence, reads only state+decayLevel, never recomputes a
- * threshold, never throws. (Req 4.1–4.8 / Property 1)
+ * threshold, never throws.
  */
 export function creatureImage(
   state: LifecycleState,
@@ -106,7 +106,7 @@ export function creatureImage(
 ): CreatureBasename {
   // Clamp a (possibly null, possibly out-of-band) decay level into an
   // integer within [min, max] for defence. `null` and non-finite inputs
-  // collapse to `min` so the map stays total and never throws (Req 4.6/4.8).
+  // collapse to `min` so the map stays total and never throws.
   const clampDecay = (value: number | null, max: number): number => {
     if (value === null || !Number.isFinite(value)) {
       return 0;
@@ -123,25 +123,25 @@ export function creatureImage(
 
   switch (state) {
     case "ghost": {
-      // Ghost decay band is 0–3 (Req 4.1).
+      // Ghost decay band is 0–3.
       const n = clampDecay(decayLevel, 3);
       return (`ghost-${n}`) as CreatureBasename;
     }
     case "zombie": {
-      // Zombie decay band is 0–4 (Req 4.2).
+      // Zombie decay band is 0–4.
       const n = clampDecay(decayLevel, 4);
       return (`zombie-${n}`) as CreatureBasename;
     }
     case "risen":
-      return "risen"; // Req 4.3
+      return "risen"; //
     case "tombstone":
-      return "tomb-arch-fresh"; // Req 4.4
+      return "tomb-arch-fresh"; //
     case "coffin":
-      return "coffin"; // Req 4.5
+      return "coffin"; //
   }
 }
 
-/** Per-state counts + total "souls"; non-negative, partition the input. (Req 7.3 / Property 4) */
+/** Per-state counts + total "souls"; non-negative, partition the input. */
 export interface SummaryCounts {
   souls: number;
   ghost: number;
@@ -154,8 +154,8 @@ export interface SummaryCounts {
 export function summaryCounts(rows: GraveyardRow[]): SummaryCounts {
   // Partition rows by lifecycle state. Every row lands in exactly one bucket,
   // so the per-state counts sum to rows.length and `souls` equals that total
-  // (Req 7.3 / Property 4). Zero categories stay 0 rather than being dropped
-  // (Req 7.4).
+  //. Zero categories stay 0 rather than being dropped
+  //.
   const counts: SummaryCounts = {
     souls: rows.length,
     ghost: 0,
@@ -170,18 +170,18 @@ export function summaryCounts(rows: GraveyardRow[]): SummaryCounts {
   return counts;
 }
 
-/** "blood-red" iff (zombie+risen) > (ghost+tombstone), else "pale". (Req 3.2 / Property 3) */
+/** "blood-red" iff (zombie+risen) > (ghost+tombstone), else "pale". */
 export function moonTreatment(rows: GraveyardRow[]): "blood-red" | "pale" {
   // Compare the "undead" population against the "settled" population. The moon
   // turns blood-red strictly when the undead outnumber the settled; ties and
-  // the settled majority stay pale (Req 3.2 / Property 3).
+  // the settled majority stay pale.
   const { zombie, risen, ghost, tombstone } = summaryCounts(rows);
   return zombie + risen > ghost + tombstone ? "blood-red" : "pale";
 }
 
 /**
  * Fog density in [0,100]: 0 iff zombieCount==0, 100 iff zombieCount>=20,
- * strictly between and monotonic non-decreasing for 1..19. (Req 3.3 / Property 5)
+ * strictly between and monotonic non-decreasing for 1..19.
  */
 export function fogDensity(zombieCount: number): number {
   // Normalize the input into a non-negative integer count so the function is
@@ -212,12 +212,12 @@ export function fogDensity(zombieCount: number): number {
 
 /**
  * Lightning interval in seconds, or null when ancientCount==0.
- * interval = max(7, 16 − 3 × (ancientCount − 1)). (Req 3.4/3.5 / Property 6)
+ * interval = max(7, 16 − 3 × (ancientCount − 1)).
  */
 export function lightningIntervalSeconds(ancientCount: number): number | null {
   // Normalize into a non-negative integer so the function is total: null/NaN/
   // negative/fractional inputs collapse to a well-defined count. Zero ancient
-  // zombies means no lightning at all (Req 3.5).
+  // zombies means no lightning at all.
   const count =
     Number.isFinite(ancientCount) && ancientCount > 0
       ? Math.trunc(ancientCount)
@@ -228,7 +228,7 @@ export function lightningIntervalSeconds(ancientCount: number): number | null {
 
   // interval = max(floor, base − step × (count − 1)): starts at the base for a
   // single ancient zombie and shortens by one step per additional ancient,
-  // never dropping below the photosensitivity floor (Req 3.4).
+  // never dropping below the photosensitivity floor.
   const raw =
     LIGHTNING_BASE_SECONDS - LIGHTNING_STEP_SECONDS * (count - 1);
   return Math.max(LIGHTNING_FLOOR_SECONDS, raw);
@@ -237,7 +237,7 @@ export function lightningIntervalSeconds(ancientCount: number): number | null {
 /** Number of zombie rows at decay level 4 (ancient). */
 export function ancientZombieCount(rows: GraveyardRow[]): number {
   // An "ancient" zombie is a zombie row pinned at the top of its decay band
-  // (decay level 4). Count exactly those rows (Req 3.4).
+  // (decay level 4). Count exactly those rows.
   let count = 0;
   for (const row of rows) {
     if (row.state === "zombie" && row.decayLevel === 4) {
@@ -250,17 +250,17 @@ export function ancientZombieCount(rows: GraveyardRow[]): number {
 /**
  * Orders zombie rows so distance-from-gate is monotonic non-decreasing in decay
  * level (newest/lowest decay nearest the gate); ties within a decay level keep
- * input order (pushed-at desc). Stable sort by decayLevel. (Req 5.3/5.4 / Property 2)
+ * input order (pushed-at desc). Stable sort by decayLevel.
  */
 export function orderZombies(zombieRows: GraveyardRow[]): GraveyardRow[] {
   // Copy first so the caller's array is never mutated; sort operates on the
   // copy. Array.prototype.sort is stable in modern JS engines, so rows that
   // compare equal keep their relative input order — which is pushed-at
-  // descending as produced by the loader (Req 5.4).
+  // descending as produced by the loader.
   //
   // The sort key is decay level ascending, so the lowest decay (newest) ends
   // up first (nearest the gate) and the highest decay last (farthest), making
-  // distance-from-gate monotonic non-decreasing in decay level (Req 5.3). A
+  // distance-from-gate monotonic non-decreasing in decay level. A
   // null decay level is treated defensively as 0 so the function is total and
   // never produces NaN comparisons.
   const decayOf = (row: GraveyardRow): number =>
@@ -274,7 +274,7 @@ export function orderZombies(zombieRows: GraveyardRow[]): GraveyardRow[] {
 /**
  * Tombstone darkness and tilt, each monotonic non-decreasing in daysQuiet and
  * clamped to safe display ranges. Returns normalized 0..1 factors the component
- * maps to filter brightness and rotation. (Req 5.5 / Property 7)
+ * maps to filter brightness and rotation.
  */
 export interface TombstoneTreatment {
   darkness: number;
@@ -305,7 +305,6 @@ export function tombstoneTreatment(daysQuiet: number): TombstoneTreatment {
 
 /**
  * Zone capping: rendered = min(count, 12); more = max(0, count − 12).
- * (Req 11.3 / Property 8)
  */
 export interface ZoneCap {
   rendered: number;
@@ -324,13 +323,13 @@ export function capZone(count: number, cap: number = ZONE_CAP): ZoneCap {
 
   // rendered = min(count, cap); more = max(0, count − cap). The two partition
   // the zone's creatures: `rendered` are drawn individually and `more` roll up
-  // into the "+N more" group (Req 11.3 / Property 8).
+  // into the "+N more" group.
   const rendered = Math.min(safeCount, safeCap);
   const more = Math.max(0, safeCount - safeCap);
   return { rendered, more };
 }
 
-/** Scales creature display size down to >= 0.6 as zone count grows. (Req 11.6) */
+/** Scales creature display size down to >= 0.6 as zone count grows. */
 export function creatureScale(zoneCount: number): number {
   // Normalize defensively: null/NaN/negative/fractional counts collapse to a
   // non-negative integer so the function is total and never produces NaN.
@@ -338,7 +337,7 @@ export function creatureScale(zoneCount: number): number {
     Number.isFinite(zoneCount) && zoneCount > 0 ? Math.trunc(zoneCount) : 0;
 
   // At or below the visible cap every creature is drawn at full size — a zone
-  // that fits within its cap never shrinks (Req 11.6).
+  // that fits within its cap never shrinks.
   if (count <= ZONE_CAP) {
     return 1;
   }
@@ -360,7 +359,7 @@ export function creatureScale(zoneCount: number): number {
  * Zone rectangles as viewport percentages, taken from
  * docs/design-canvas/ArtPreview.dc.html. One exported constant is the single
  * source of truth for every zone's bounds; because the values are percentages,
- * zones scale with viewport width (Req 11.1/11.2). Zone.tsx reads the rect for
+ * zones scale with viewport width. Zone.tsx reads the rect for
  * its state and spaces its creatures evenly across it.
  *
  *   ghost     → sky band (upper-middle, spanning most of the width)
@@ -403,11 +402,11 @@ export const ZONE_RECTS: Record<ZoneName, ZoneRect> = {
   coffin: { left: 75, top: 62, width: 22, height: 28 },
 };
 
-/** Accessible name: "name, state, humanized-days-quiet", omitting unavailable fields. (Req 9.1/9.2) */
+/** Accessible name: "name, state, humanized-days-quiet", omitting unavailable fields. */
 export function creatureAccessibleName(row: Partial<GraveyardRow>): string {
   // Compose "name, state, humanized-time-quiet" (e.g. "weather-app, zombie,
   // abandoned 8 months"), omitting ONLY the fields that are unavailable while
-  // keeping the rest, then joining the surviving parts with ", " (Req 9.1/9.2).
+  // keeping the rest, then joining the surviving parts with ", ".
   // The function is total and never throws: every field is probed defensively
   // and a missing one simply drops out of the list rather than producing an
   // error or the literal "undefined".
@@ -423,7 +422,7 @@ export function creatureAccessibleName(row: Partial<GraveyardRow>): string {
   // --- state ---------------------------------------------------------------
   // The lifecycle state word is what makes the creature's state fully
   // determinable from the accessible-name text, independent of color or motion
-  // (Req 9.5). Include it verbatim when present as a non-empty string.
+  //. Include it verbatim when present as a non-empty string.
   if (typeof row.state === "string" && row.state.trim().length > 0) {
     parts.push(row.state.trim());
   }
@@ -467,7 +466,7 @@ function humanizeTimeQuiet(days: number): string {
   return `quiet ${unit(d, "day")}`;
 }
 
-/** Turning-soon selection: fewest whole days to turn, tie-break latest pushedAt. (Req 7.8) */
+/** Turning-soon selection: fewest whole days to turn, tie-break latest pushedAt. */
 export interface TurningSoon {
   name: string;
   daysLeft: number;
@@ -508,7 +507,7 @@ export function pickTurningSoon(
   // Scan the ghost rows and keep the best candidate: fewest whole days left,
   // tie-broken by the most recent push, then earliest input order. Walking in
   // input order and only replacing on a STRICT improvement keeps the earliest
-  // row on a full tie (Req 7.8).
+  // row on a full tie.
   let best: GraveyardRow | null = null;
   let bestDaysLeft = 0;
   for (const row of rows) {
@@ -547,13 +546,13 @@ export function pickTurningSoon(
   return best === null ? null : { name: best.name, daysLeft: bestDaysLeft };
 }
 
-/** Deep-link: exact case-insensitive match of initialRepo to a row name. (Req 1.2/1.3) */
+/** Deep-link: exact case-insensitive match of initialRepo to a row name. */
 export function selectInitialCreature(
   rows: GraveyardRow[],
   initialRepo?: string,
 ): string | null {
   // No deep-link target (undefined, or empty/whitespace-only) → nothing is
-  // pre-selected (Req 1.3). We compare against the trimmed, lowercased form so
+  // pre-selected. We compare against the trimmed, lowercased form so
   // the match is exact and case-insensitive.
   if (typeof initialRepo !== "string") {
     return null;
@@ -564,8 +563,8 @@ export function selectInitialCreature(
   }
 
   // Return the first row whose name matches by exact, case-insensitive
-  // comparison, preserving the row's ORIGINAL (non-lowercased) name (Req 1.2).
-  // No match leaves the selection empty (Req 1.3).
+  // comparison, preserving the row's ORIGINAL (non-lowercased) name.
+  // No match leaves the selection empty.
   for (const row of rows) {
     if (normalizeUsername(row.name) === target) {
       return row.name;
@@ -580,7 +579,7 @@ export function selectInitialCreature(
  * at most 4 repo names, in priority order: the hovered/focused creature first,
  * then the turning-soon ghost, then the selected creature, then remaining rows
  * in deterministic input order until the budget of 4 is reached. Dedupes names
- * and never exceeds 4. (Req 6.9)
+ * and never exceeds 4.
  */
 export interface FilterHeroHints {
   /** repo name currently hovered/focused */
@@ -597,7 +596,7 @@ export function pickFilterHeroes(
 ): Set<string> {
   // The set of names that actually exist on screen. A hint pointing at a name
   // not present in `rows` carries no creature to apply a filter to, so it is
-  // ignored — the result is always drawn from the input rows (Req 6.9).
+  // ignored — the result is always drawn from the input rows.
   const present = new Set(rows.map((row) => row.name));
 
   const heroes = new Set<string>();
@@ -634,7 +633,7 @@ export function pickFilterHeroes(
 /**
  * Builds the ordered list of whisper strings strictly from loaded repo data.
  * Each entry is a verifiable fact about a currently loaded repository. Returns
- * an empty list when no qualifying data exists (Req 8.2, 8.3). Pure and
+ * an empty list when no qualifying data exists. Pure and
  * deterministic for the same (rows, repos, now); never invents a name or fact.
  */
 function whisperLine(
@@ -755,7 +754,7 @@ export function composeWhispers(
     whispers.push(whisperLine(theme, "whisper.turning", turningSoonGhost.name));
   }
 
-  // No qualifying data → empty list (Req 8.3). The list is ordered: freshest
+  // No qualifying data → empty list. The list is ordered: freshest
   // zombie first, turning-soon ghost second.
   return whispers;
 }
@@ -765,7 +764,7 @@ export function composeWhispers(
  * stable fractional-second delay within a bounded range
  * ([0, ANIMATION_DELAY_MAX_SECONDS) seconds) so no two creatures in a zone
  * begin their cycle at the same instant and the delay is identical across
- * renders for the same name. Pure, total, never throws. (Req 6.8)
+ * renders for the same name. Pure, total, never throws.
  */
 export function animationDelay(name: string): number {
   // Defensive coercion keeps the function total: a non-string argument (under
@@ -791,7 +790,7 @@ export function animationDelay(name: string): number {
   // Map the 32-bit hash into the half-open range [0, max) seconds. Dividing by
   // 2^32 yields a fraction in [0, 1); scaling by the max keeps the result in
   // [0, ANIMATION_DELAY_MAX_SECONDS). The value is fractional-second precise so
-  // distinct names land on distinct delays and stagger their cycles (Req 6.8).
+  // distinct names land on distinct delays and stagger their cycles.
   const fraction = unsigned / 0x1_0000_0000;
   return fraction * ANIMATION_DELAY_MAX_SECONDS;
 }

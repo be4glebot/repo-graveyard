@@ -3,8 +3,6 @@
  * peaceful cemetery under a full pale moon. `moonTreatment([])` is "pale"
  * (0 undead is not greater than 0 settled), so passing no rows yields the
  * calm full moon with no override. Colors come from theme tokens only.
- *
- * Requirements: 7.1, 7.6, 7.8, 7.9
  */
 
 import ThemedButton from "@/components/ui/ThemedButton";
@@ -23,7 +21,7 @@ export default function EmptyGraveyard({ username }: EmptyGraveyardProps) {
     <ThemedShell image="place-ground">
       <section
         role="status"
-        className="flex w-full max-w-[420px] flex-col items-center gap-4"
+        className="day-state-card flex w-full max-w-[420px] flex-col items-center gap-4"
       >
         <div
           className="relative mb-6"

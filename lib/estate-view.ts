@@ -152,21 +152,21 @@ export const TRAVEL_CROSSFADE_MS = 300;
 /**
  * Minimum per-creature scale in a scatter plot — the back depth row sits at the
  * bottom of the 0.7..1.15 band so every back record is strictly smaller than
- * every middle record (Req 5.5). (`scatterLayout`, task 1.3.)
+ * every middle record. (`scatterLayout`, task 1.3.)
  */
 export const SCATTER_SCALE_MIN = 0.7;
 
 /**
  * Maximum per-creature scale in a scatter plot — the front depth row sits at
  * the top of the 0.7..1.15 band so every front record is strictly larger than
- * every middle record (Req 5.5).
+ * every middle record.
  */
 export const SCATTER_SCALE_MAX = 1.15;
 
 /**
  * Half-range, in degrees, of a ground tombstone's seeded tilt: the rotation is
  * drawn deterministically from the per-name stream into `[-6, 6]` degrees
- * (Req 5.8). Only the `ground` place applies this tilt.
+ *. Only the `ground` place applies this tilt.
  */
 export const TOMBSTONE_TILT_DEG = 6;
 
@@ -174,7 +174,7 @@ export const TOMBSTONE_TILT_DEG = 6;
  * Plaque bounding-box width in px at `scale` 1. Single source of truth for BOTH
  * the `Plaque` component's fixed max render width (CHANGE 4 — long names
  * ellipsize rather than growing wider) AND the no-overlap rectangle width used
- * by the scatter layout / Property 2 (Req 5.9, 7.4). Because a plaque can never
+ * by the scatter layout / Property 2. Because a plaque can never
  * render wider than this, the no-overlap guarantee computed from `PLAQUE_W`
  * holds for any repo name regardless of length. Matches the existing place
  * plaque's compact slab (~80–150px on the boards).
@@ -183,14 +183,14 @@ export const PLAQUE_W = 160;
 
 /** Plaque bounding-box height in px at `scale` 1 (one Cinzel name line + one
  * mono sub-line). Used alongside `PLAQUE_W` for the no-overlap rectangle
- * (Req 5.9). Matches the real rendered plaque (≈ 40px); the boards' plaques are
+ *. Matches the real rendered plaque (≈ 40px); the boards' plaques are
  * compact ~80–150px slabs, so 160×40 is the single source of truth and long
  * names ellipsize with the full name in `title`/`aria-label` (visual fix r3 #1). */
 export const PLAQUE_H = 40;
 
 /**
  * Viewport width in px that switches a plot between the scatter layout (≥ this)
- * and the two-column staggered mobile layout (< this) (Req 5.9, 5.10).
+ * and the two-column staggered mobile layout (< this).
  */
 export const MOBILE_BREAKPOINT = 768;
 
@@ -219,7 +219,7 @@ export const STAGE_BANDS: Record<PlaceId, { top: number; bottom: number }> = {
 };
 
 /** The narrowest stage band height across all places, used to pin the y-jitter
- *  and inter-row spacing so the no-overlap guarantee (Req 5.9, Property 2)
+ *  and inter-row spacing so the no-overlap guarantee
  *  survives mapping into the tightest band (gate, 0.46–0.85 → 0.39 tall). */
 export const STAGE_BAND_MIN_HEIGHT = Math.min(
   ...Object.values(STAGE_BANDS).map((b) => b.bottom - b.top),
@@ -246,7 +246,7 @@ export const PLACE_CENTERS: Record<PlaceId, { x: number; y: number }> = {
  * fractions: `fx`/`fy` are the moon's centre (x 75%, y 14%) and `diamFrac` its
  * diameter as a fraction of image width (≈6.5%). Fed with the measured
  * background box to `coverRect` so the code-drawn `Moon` lands exactly over the
- * painted moon (Req 2.5, 4.7, 4.8).
+ * painted moon.
  */
 export const PAINTED_MOON = { fx: 0.75, fy: 0.14, diamFrac: 0.065 };
 
@@ -275,7 +275,7 @@ export const PARALLAX_MAX_NEAR_FOG = 26;
  * box (the `PlaceBackground` element box *including* its `-3%` bleed — not the
  * viewport), a point given in source-image fractions, and the diameter of an
  * element sized as a fraction of the image width. Pure value object — holds no
- * DOM references. (Req 4.7, 4.8.)
+ * DOM references.
  */
 export interface CoverInput {
   /** Intrinsic image width (px). */
@@ -297,8 +297,7 @@ export interface CoverInput {
 /**
  * Output of `coverRect`: an on-screen centre and diameter, in pixels, in the
  * `PlaceBackground` element's coordinate space (so a `Moon` rendered inside
- * that element shares the painting's transform). Pure value object. (Req 4.7,
- * 4.8.)
+ * that element shares the painting's transform). Pure value object.
  */
 export interface CoverRect {
   /** Centre x (px) in the element's coordinate space. */
@@ -312,8 +311,7 @@ export interface CoverRect {
 /**
  * Pure cover-math: maps a point given in source-image fractions to on-screen
  * pixels for a container painted `background-size: cover`, and returns a
- * diameter for an element sized as a fraction of the image width (Req 4.7,
- * 4.8).
+ * diameter for an element sized as a fraction of the image width.
  *
  * Standard `cover` fit: `scale = max(viewW / imageW, viewH / imageH)`, so the
  * drawn image is `imageW*scale × imageH*scale`, centered in the element. The
@@ -396,7 +394,7 @@ export function placeOf(row: Pick<GraveyardRow, "state">): PlaceId {
 /**
  * Stable, place-specific ordering of the rows in a place. Copies the input
  * (never mutates), is total on null/NaN keys, and is monotonic in the place's
- * ordering key. (Req 6.1–6.9 / Property 2)
+ * ordering key.
  *
  * Each place tells a different story, so each has its own ordering rule:
  *  - `sky`           — most URGENT first: `decayLevel` desc, then `daysQuiet` desc.
@@ -523,8 +521,7 @@ function toCount(value: number): number {
  *
  * `count`/`risenCount` are normalized to non-negative integers first (clamp to
  * ≥ 0, truncate toward zero, treat NaN/±∞ as 0), so any finite, negative, or
- * fractional input still yields a well-formed, non-empty string. (Req 4.1–4.9 /
- * Property 4)
+ * fractional input still yields a well-formed, non-empty string.
  */
 export function plaqueCopy(
   place: PlaceId,
@@ -588,7 +585,7 @@ export function plaqueCopy(
 /**
  * One per-name placement record produced by {@link scatterLayout}. Every field
  * is derived deterministically from `(names, rows, seed)` so equal inputs yield
- * field-by-field equal records in the same order (Req 5.1, 5.2).
+ * field-by-field equal records in the same order.
  */
 export interface ScatterPlacement {
   /** Horizontal centre, a fraction of plot width in `[0, 1]`. */
@@ -598,21 +595,21 @@ export interface ScatterPlacement {
   /**
    * Per-creature scale in `[SCATTER_SCALE_MIN, SCATTER_SCALE_MAX]` (0.7..1.15).
    * Strictly ordered across rows: every front-row record is greater than every
-   * middle-row record, which is greater than every back-row record (Req 5.5).
+   * middle-row record, which is greater than every back-row record.
    */
   scale: number;
   /**
    * Per-creature brightness multiplier. Strictly ordered across rows the same
-   * way as `scale`: front > middle > back for *every* pair (Req 5.6).
+   * way as `scale`: front > middle > back for *every* pair.
    */
   brightness: number;
-  /** Whether the creature image is horizontally mirrored (Req 5.7). */
+  /** Whether the creature image is horizontally mirrored. */
   mirrored: boolean;
-  /** Depth band: `0` = back … `rows - 1` = front (Req 5.4). */
+  /** Depth band: `0` = back … `rows - 1` = front. */
   row: number;
   /**
    * Seeded tilt in `[-TOMBSTONE_TILT_DEG, TOMBSTONE_TILT_DEG]` degrees, applied
-   * only by the ground place to its tombstones (Req 5.8). Present on every
+   * only by the ground place to its tombstones. Present on every
    * record so the value is deterministic and ignorable by the other places.
    */
   tilt: number;
@@ -655,7 +652,7 @@ export function mulberry32(seed: number): () => number {
   };
 }
 
-// --- Slot-grid geometry (the no-overlap guarantee, Req 5.9) -----------------
+// --- Slot-grid geometry -----------------
 //
 // The placement is a `DEPTH_ROWS × MAX_SCATTER_COLS` grid of slots. Two plaque
 // rectangles can only overlap if their x-intervals AND their y-intervals both
@@ -680,7 +677,7 @@ export function mulberry32(seed: number): () => number {
 // Every pair of distinct records is thus x-disjoint (same row), y-disjoint
 // (same column, different row), or both-different (x-disjoint by column) — so no
 // two plaque rectangles ever intersect, for 1..PLOT_SIZE names at 1440 and 1280
-// px (Req 5.9, Property 2). `PLAQUE_W`/`PLAQUE_H` are the single source of truth
+// px. `PLAQUE_W`/`PLAQUE_H` are the single source of truth
 // for the rectangle size (see the constants above).
 
 /**
@@ -727,7 +724,7 @@ const LEGACY_STAGE_BAND = { top: 0.18, bottom: 0.82 };
  * plot). It is capped small enough that two creatures in adjacent depth rows
  * never overlap vertically even in the narrowest stage band (gate, 0.39 tall)
  * at the worst-case short plot height ? preserving the no-overlap guarantee
- * (Req 5.9) after the per-place remap. See the derivation below.
+ * after the per-place remap. See the derivation below.
  *
  * Worst case: narrowest band height `STAGE_BAND_MIN_HEIGHT` (0.31), `DEPTH_ROWS`
  * (3) rows, plot height = `plotWidth * SCATTER_MIN_PLOT_ASPECT` at the narrowest
@@ -769,26 +766,25 @@ function drawRange(rng: () => number, min: number, max: number): number {
 
 /**
  * Organic, seeded, deterministic placement for a plot of creatures — the single
- * layout function for all four places (Req 5.1). Pure: reads no clock, no DOM,
+ * layout function for all four places. Pure: reads no clock, no DOM,
  * and no external state, so equal `(names, rows, seed)` always produce
- * field-by-field equal records in the same input order (Req 5.2).
+ * field-by-field equal records in the same input order.
  *
  * Each name is folded with `seed` into a 32-bit hash via `xmur3(seed + "|" +
  * name)` that seeds a `mulberry32` stream; all per-name randomness (jitter,
  * tilt) is drawn from that stream so it is reproducible. The records are
  * returned one-per-name in input order with no additions, omissions, or
- * duplicates (Req 5.1); empty `names` yields `[]` (Req 5.3).
+ * duplicates; empty `names` yields `[]`.
  *
  * Names are distributed across `rows` depth bands front-first (the nearest band
  * fills first, matching the boards' "nearest holds the freshest"). Each band
  * owns a disjoint `scale` sub-range within `[SCATTER_SCALE_MIN,
  * SCATTER_SCALE_MAX]` and a disjoint `brightness` sub-range, so *every*
  * front-row record is strictly greater than *every* middle-row record, which is
- * strictly greater than *every* back-row record, for both fields (Req 5.5,
- * 5.6). Exactly `round(n / 3)` records are marked `mirrored`, chosen
- * deterministically by ranking the per-name hashes (Req 5.7). `x`/`y` come from
+ * strictly greater than *every* back-row record, for both fields. Exactly `round(n / 3)` records are marked `mirrored`, chosen
+ * deterministically by ranking the per-name hashes. `x`/`y` come from
  * the per-row jittered slot grid that guarantees no two plaque rectangles
- * overlap at 1440 or 1280 px (Req 5.9; see the slot-grid notes above).
+ * overlap at 1440 or 1280 px.
  *
  * `rows` is normalised to `max(1, trunc(rows))`; the caller passes `DEPTH_ROWS`.
  */
@@ -813,7 +809,7 @@ export function scatterLayout(
     mulberry32(xmur3(`${seedPrefix}|${name}`)()),
   );
 
-  // --- Mirroring (Req 5.7): exactly round(n / 3) records marked, chosen by a
+  // --- Mirroring: exactly round(n / 3) records marked, chosen by a
   // deterministic ranking of per-name hashes so the count is exact and stable.
   // We rank by a dedicated hash (independent of the placement stream) and mark
   // the lowest-ranked `mirrorCount` indices.
@@ -829,7 +825,7 @@ export function scatterLayout(
     mirrored[mirrorKeys[i].index] = true;
   }
 
-  // --- Row assignment (Req 5.4): distribute names across the bands front-first.
+  // --- Row assignment: distribute names across the bands front-first.
   // Band index `0` is the back; `bandCount - 1` is the front. We assign the
   // leading (most-relevant) names to the front band, filling backwards. Each
   // band gets `ceil(remaining / remainingBands)` names so the front is never
@@ -850,7 +846,7 @@ export function scatterLayout(
   // Per-band disjoint sub-ranges for scale and brightness. The full scale band
   // [SCATTER_SCALE_MIN, SCATTER_SCALE_MAX] is split into `bandCount` equal
   // sub-intervals; jitter stays strictly inside a sub-interval so the strict
-  // cross-band ordering can never be violated (Req 5.5, 5.6). Brightness uses a
+  // cross-band ordering can never be violated. Brightness uses a
   // fixed per-band step with a matching intra-band jitter cap.
   const scaleSpan = (SCATTER_SCALE_MAX - SCATTER_SCALE_MIN) / bandCount;
   // Keep jitter to 80% of a sub-interval, centred, so adjacent bands never meet.
@@ -930,14 +926,14 @@ export function scatterLayout(
     // Y within the stage band, jittered inside the band's safe vertical room.
     // The jitter is a fraction of the BAND height (capped so adjacent rows
     // never overlap even in the narrowest band at the worst-case plot height),
-    // so the no-overlap guarantee survives the per-place remap (Req 5.9).
+    // so the no-overlap guarantee survives the per-place remap.
     const bandHeight = stage.bottom - stage.top;
     const yJitter =
       drawRange(rng, -SCATTER_Y_JITTER_BAND_FRAC, SCATTER_Y_JITTER_BAND_FRAC) *
       bandHeight;
     const y = stageRowCentre(stage, band, bandCount) + yJitter;
 
-    // Tilt for ground tombstones, drawn from the same stream (Req 5.8).
+    // Tilt for ground tombstones, drawn from the same stream.
     const tilt = drawRange(rng, -TOMBSTONE_TILT_DEG, TOMBSTONE_TILT_DEG);
 
     placements.push({ x, y, scale, brightness, mirrored: mirrored[i], row: band, tilt });
@@ -964,7 +960,7 @@ export interface PlaqueRect {
 
 /**
  * Projects a {@link ScatterPlacement} to its on-screen plaque rectangle, the
- * shared pixel model the no-overlap property (Req 5.9, Property 2) is verified
+ * shared pixel model the no-overlap property is verified
  * against. The rectangle is `PLAQUE_W × PLAQUE_H` scaled by the record's
  * `scale`, centred at `(x * plotWidthPx, y * plotHeightPx)`.
  *
@@ -1038,6 +1034,9 @@ export const COMPACT_SLOT_ROWS = 4;
 /** Minimum column width (px) before another compact column is added. */
 export const COMPACT_COLUMN_MIN_PX = 160;
 
+/** Height (px) reserved for the decay chips row (absent in day). */
+export const CHIPS_ROW_PX = 40;
+
 /** Maximum number of compact columns. */
 export const COMPACT_MAX_COLUMNS = 4;
 
@@ -1045,7 +1044,71 @@ export const COMPACT_MAX_COLUMNS = 4;
 export const COMPACT_SLOT_GAP_PX = 4;
 
 /** Smallest creature height (px) the compact layout will render. */
-export const COMPACT_CREATURE_MIN_PX = 64;
+export const COMPACT_CREATURE_MIN_PX = 48;
+
+/** Gap (px) between a compact sprite's bottom edge and its plaque's top edge. */
+export const COMPACT_PLAQUE_GAP_PX = CREATURE_PLAQUE_GAP_PX;
+
+/** Total vertical room (px) a compact plaque takes below the feet line. */
+const COMPACT_PLAQUE_DROP_PX = COMPACT_PLAQUE_GAP_PX + PLAQUE_H;
+
+/**
+ * Compact plaque rect: centred on `feetX`, top `COMPACT_PLAQUE_GAP_PX` below the
+ * feet line, `PLAQUE_H` tall (the slab height does not scale). Total: non-finite
+ * inputs coerce to 0.
+ */
+export function compactPlaqueRect(
+  feetX: number,
+  feetY: number,
+  plaqueW: number,
+): SceneRect {
+  const cx = finiteOrZero(feetX);
+  const feet = finiteOrZero(feetY);
+  const halfW = Math.max(0, finiteOrZero(plaqueW)) / 2;
+  const top = feet + COMPACT_PLAQUE_GAP_PX;
+  return {
+    cx,
+    cy: top + PLAQUE_H / 2,
+    left: cx - halfW,
+    right: cx + halfW,
+    top,
+    bottom: top + PLAQUE_H,
+  };
+}
+
+/** Row pitch (px) between feet lines: sprite, gap, plaque, slot gap. */
+export function compactRowPitchPx(spriteH: number): number {
+  return (
+    Math.max(0, finiteOrZero(spriteH)) + COMPACT_PLAQUE_DROP_PX + COMPACT_SLOT_GAP_PX
+  );
+}
+
+/** True iff the plaque top is at least `minGap` below the sprite bottom. */
+export function plaqueBelowSprite(
+  plaque: Pick<SceneRect, "top">,
+  sprite: Pick<SceneRect, "bottom">,
+  minGap: number,
+): boolean {
+  return finiteOrZero(plaque.top) - finiteOrZero(sprite.bottom) >= finiteOrZero(minGap) - 1e-6;
+}
+
+/** True iff the plaque intersects none of the sprites. */
+export function plaqueClearOfSprites(
+  plaque: SceneRect,
+  sprites: readonly SceneRect[],
+): boolean {
+  return sprites.every((s) => !rectsIntersect(plaque, s));
+}
+
+/** Width (px) of one compact cell: the usable width split into `columns`. */
+export function compactCellWidthPx(sceneWidthPx: number, columns: number): number {
+  const cols = Math.max(1, Math.trunc(finiteOrZero(columns)) || 1);
+  return Math.max(
+    0,
+    (finiteOrZero(sceneWidthPx) - 2 * SCENE_EDGE_MARGIN_PX - (cols - 1) * COMPACT_SLOT_GAP_PX) /
+      cols,
+  );
+}
 
 /** Max px a plaque rect extends below its creature's feet: half the tallest
  *  plaque (`PLAQUE_H * SCATTER_SCALE_MAX / 2`), reached when the lift is 0. */
@@ -1063,6 +1126,22 @@ export const COMPACT_CHROME_FALLBACK_PX = {
   chips: 56,
   bottomBar: 80,
 };
+
+/**
+ * Compact chrome heights for a theme: day has no chips row, so its height is 0
+ * and the stage band does not reserve room for it.
+ */
+export function compactChromeHeights(theme: Theme): typeof COMPACT_CHROME_FALLBACK_PX {
+  return theme === "day"
+    ? { ...COMPACT_CHROME_FALLBACK_PX, chips: 0 }
+    : { ...COMPACT_CHROME_FALLBACK_PX };
+}
+
+/** Fallback bottom (px) of the compact top chrome before it is measured. */
+export function compactTopFallbackPx(theme: Theme): number {
+  const h = compactChromeHeights(theme);
+  return h.header + h.returnLink + h.titleBlock + h.chips;
+}
 
 /** A vertical stage band in scene px. */
 export interface StageBandPx {
@@ -1109,9 +1188,63 @@ export function compactColumns(sceneWidthPx: number): number {
   return Math.min(COMPACT_MAX_COLUMNS, Math.max(2, fit));
 }
 
-/** Creatures per compact page: `min(columns * COMPACT_SLOT_ROWS, PLOT_SIZE)`. */
-export function compactPlotSize(sceneWidthPx: number): number {
-  return Math.min(compactColumns(sceneWidthPx) * COMPACT_SLOT_ROWS, PLOT_SIZE);
+/** Sprite height (px) when `rows` slot rows (sprite + plaque below + row gap)
+ *  share a band `bandHeightPx` tall. Same formula `compactStackLayout` uses. */
+export function compactSpriteForRows(bandHeightPx: number, rows: number): number {
+  const r = Math.max(1, Math.trunc(finiteOrZero(rows)) || 1);
+  return (
+    (Math.max(0, finiteOrZero(bandHeightPx)) -
+      r * COMPACT_PLAQUE_DROP_PX -
+      (r - 1) * COMPACT_SLOT_GAP_PX) /
+    r
+  );
+}
+
+/**
+ * Slot rows per compact plot for a stage band: the largest count in
+ * `COMPACT_SLOT_ROWS..1` whose sprite (plaque below it) stays at least
+ * `COMPACT_CREATURE_MIN_PX`, or 1 when none does. Never more rows than
+ * `PLOT_SIZE` allows for `columns`. Non-decreasing in `bandHeightPx`.
+ */
+export function compactRowsFor(bandHeightPx: number, columns: number): number {
+  const cols = Math.max(1, Math.trunc(finiteOrZero(columns)) || 1);
+  const maxRows = Math.max(1, Math.min(COMPACT_SLOT_ROWS, Math.ceil(PLOT_SIZE / cols)));
+  for (let r = maxRows; r > 1; r--) {
+    if (compactSpriteForRows(bandHeightPx, r) >= COMPACT_CREATURE_MIN_PX) return r;
+  }
+  return 1;
+}
+
+/**
+ * Band height (px) used for paging: the stage band from the fallback chrome
+ * heights of `theme`. It depends only on the scene height and theme, never on
+ * measured chrome, so the page size cannot shift after first paint.
+ */
+export function compactPagingBandHeightPx(sceneHeightPx: number, theme: Theme): number {
+  const band = stageBand(
+    sceneHeightPx,
+    compactTopFallbackPx(theme),
+    finiteOrZero(sceneHeightPx) - COMPACT_CHROME_FALLBACK_PX.bottomBar,
+  );
+  return band.bottom - band.top;
+}
+
+/**
+ * Creatures per compact page: `min(columns * rows, PLOT_SIZE)`, where `rows` is
+ * `compactRowsFor` the fallback band for `sceneHeightPx`. Without a height the
+ * maximum (`COMPACT_SLOT_ROWS`) applies.
+ */
+export function compactPlotSize(
+  sceneWidthPx: number,
+  sceneHeightPx?: number,
+  theme: Theme = "night",
+): number {
+  const cols = compactColumns(sceneWidthPx);
+  const rows =
+    sceneHeightPx === undefined
+      ? COMPACT_SLOT_ROWS
+      : compactRowsFor(compactPagingBandHeightPx(sceneHeightPx, theme), cols);
+  return Math.min(cols * rows, PLOT_SIZE);
 }
 
 /** Heights (px) of the compact chrome pieces. */
@@ -1192,54 +1325,44 @@ export function compactStackLayout(
   const cols = compactColumns(W);
   const rows = Math.ceil(n / cols);
   const gap = COMPACT_SLOT_GAP_PX;
-  const cellW = Math.max(
-    0,
-    (W - 2 * SCENE_EDGE_MARGIN_PX - (cols - 1) * gap) / cols,
-  );
+  const cellW = compactCellWidthPx(W, cols);
 
   const scales = placements.map((p) => {
     const s = finiteOrZero(p.scale) || 1;
     return Math.min(SCATTER_SCALE_MAX, Math.max(SCATTER_SCALE_MIN, s));
   });
 
-  // Worst-case plaque extents relative to the feet line.
-  const maxPlaqueH = PLAQUE_H * SCATTER_SCALE_MAX;
-  const worstLift = plaqueLiftPx(CREATURE_BASE_SIZE * SCATTER_SCALE_MAX, maxPlaqueH);
-  const bestLift = plaqueLiftPx(
-    COMPACT_CREATURE_MIN_PX,
-    PLAQUE_H * SCATTER_SCALE_MIN,
-  );
-  const overhang = Math.max(0, maxPlaqueH / 2 - bestLift);
-  const minPitch = maxPlaqueH + gap + Math.max(0, worstLift - bestLift);
+  // Every row owns its sprite plus the plaque below it (gap + slab).
+  const drop = COMPACT_PLAQUE_DROP_PX;
 
-  // Creature height cap so all rows fit the band.
-  const usable = bottom - overhang - top;
+  // Creature height cap so all rows (sprite + plaque) fit the band; a sprite is
+  // never wider than its cell, so it cannot reach into a neighbouring column.
+  const usable = bottom - top;
   const maxH = Math.max(
     COMPACT_CREATURE_MIN_PX,
-    usable - (rows - 1) * minPitch,
+    (usable - rows * drop - (rows - 1) * gap) / rows,
   );
-  const heights = scales.map((s) => Math.min(CREATURE_BASE_SIZE * s, maxH));
+  const heights = scales.map((s) =>
+    Math.min(CREATURE_BASE_SIZE * s, maxH, cellW > 0 ? cellW : Infinity),
+  );
 
-  // Per-row extents: how far plaques reach above (up) and below (down) the feet,
-  // and the tallest creature.
+  // Per-row extents: the plaque no longer rises above the feet line (up = 0)
+  // and always reaches `drop` below it. `tall` is the tallest sprite per row.
   const up = new Array<number>(rows).fill(0);
-  const down = new Array<number>(rows).fill(0);
+  const down = new Array<number>(rows).fill(drop);
   const tall = new Array<number>(rows).fill(0);
   for (let i = 0; i < n; i++) {
     const j = Math.floor(i / cols);
-    const ph = PLAQUE_H * scales[i];
-    const lift = plaqueLiftPx(heights[i], ph);
-    up[j] = Math.max(up[j], lift + ph / 2);
-    down[j] = Math.max(down[j], ph / 2 - lift);
     tall[j] = Math.max(tall[j], heights[i]);
   }
 
-  // Minimal feet lines, top to bottom, then spread any slack evenly.
+  // Minimal feet lines, top to bottom, then spread any slack evenly. A sprite
+  // never overlaps the previous row's plaque.
   const feet = new Array<number>(rows).fill(0);
   feet[0] = top + Math.max(tall[0], up[0]);
   for (let j = 1; j < rows; j++) {
     feet[j] = Math.max(
-      feet[j - 1] + Math.max(0, down[j - 1]) + gap + up[j],
+      feet[j - 1] + Math.max(0, down[j - 1]) + gap + tall[j],
       top + Math.max(tall[j], up[j]),
     );
   }
@@ -1270,9 +1393,7 @@ export function compactStackLayout(
     const scale = scales[i];
     const h = heights[i];
     const plaqueW = Math.min(PLAQUE_W * scale, cellW);
-    const plaqueH = PLAQUE_H * scale;
     const cellCx = SCENE_EDGE_MARGIN_PX + cellW / 2 + col * (cellW + gap);
-    const plaqueCx = W > 0 && cellW > 0 ? cellCx : W / 2;
     const feetX = clampFeetX(cellCx, h / 2, W);
     const feetY = feet[j];
     return {
@@ -1280,12 +1401,7 @@ export function compactStackLayout(
       y: feetY / H,
       creatureHeightPx: h,
       creature: rectFrom(feetX, feetY - h / 2, h / 2, h / 2),
-      plaque: rectFrom(
-        plaqueCx,
-        feetY - plaqueLiftPx(h, plaqueH),
-        plaqueW / 2,
-        plaqueH / 2,
-      ),
+      plaque: compactPlaqueRect(feetX, feetY, plaqueW),
     };
   });
 }
@@ -1563,7 +1679,6 @@ export function clampPlacementX(
  * place identifiers (`sky`, `gate`, `ground`, `crypt`); every other value —
  * `undefined`, the empty string, whitespace, or an unknown word — resolves to
  * `null` so the caller falls back to the map. Pure and total: never throws.
- * (Req 10.2, 10.3)
  */
 export function parsePlaceId(at?: string): PlaceId | null {
   if (typeof at !== "string") {
@@ -1571,7 +1686,7 @@ export function parsePlaceId(at?: string): PlaceId | null {
   }
   // Exact match only — no trimming or case-folding. The `at` values are
   // produced by this app's own client-side `pushState`, so an inexact value is
-  // an unknown place and silently resolves to the map (Req 10.3).
+  // an unknown place and silently resolves to the map.
   return (PLACE_ORDER as string[]).includes(at) ? (at as PlaceId) : null;
 }
 
@@ -1589,13 +1704,13 @@ export interface InitialView {
 /**
  * Resolves the initial view for `SceneView` from the server-provided `?at=`
  * query value and the deep-linked `[repo]` segment, applying the design's
- * precedence (Req 11.1–11.4):
+ * precedence:
  *
- *   1. a valid `?at=` place always wins (Req 11.2);
+ *   1. a valid `?at=` place always wins;
  *   2. else the place containing the deep-linked `[repo]`, when that segment
  *      matches a row (case-insensitive via the reused `selectInitialCreature`),
- *      with that creature pre-selected (Req 11.1, 11.3);
- *   3. else the estate map with nothing selected (Req 11.4).
+ *      with that creature pre-selected;
+ *   3. else the estate map with nothing selected.
  *
  * The deep-linked creature's name is resolved with `selectInitialCreature`
  * (the same case-insensitive match used by the scene feature) and its place
@@ -1627,7 +1742,7 @@ export function resolveInitialView(
   }
 
   // 3. Neither a valid `?at=` nor a matching deep link: the estate map, with
-  //    nothing pre-selected (Req 11.4).
+  //    nothing pre-selected.
   return { view: "map", selected: null };
 }
 
@@ -1655,11 +1770,22 @@ export const PLACE_CARD_H_PX = 140 + 12 + 116;
 /**
  * Minimum Hub board height (px) on desktop. Below this viewport height the map
  * keeps this height and the page scrolls. Mirrored by the static Tailwind class
- * `md:[@media(max-height:779px)]:min-h-[780px]` in `EstateMap` (keep in sync).
+ * `min-[768px]:max-[1099px]:[@media(max-height:779px)]:min-h-[780px]` in
+ * `EstateMap` (keep in sync).
  * 780 is the shortest board where the header-clamped sky card, the whisper
  * lane and the gate card stack without touching.
  */
 export const HUB_MIN_BOARD_H_PX = 780;
+
+/**
+ * Minimum Hub board height (px) from 1100px wide up. The side cards sit far
+ * enough from the sky card there that the board stacks cleanly at 620px, so a
+ * typical laptop browser window (about 1366x650) shows the map without
+ * scrolling. Mirrored by `min-[1100px]:[@media(max-height:619px)]:min-h-[620px]`
+ * in `EstateMap` (keep in sync).
+ */
+export const HUB_MIN_BOARD_H_WIDE_PX = 620;
+export const HUB_WIDE_MIN_W_PX = 1100;
 
 /**
  * Hub footer width limits (CSS `calc()` strings, percent of the footer width) that

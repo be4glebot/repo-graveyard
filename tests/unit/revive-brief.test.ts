@@ -54,7 +54,7 @@ describe("estate revive entry", () => {
       "## Cause of death",
       "## Unfinished business",
       "## First step",
-      "## How to use this in Kiro",
+      "## How to use this with Claude Code",
     ];
     const positions = headings.map((h) => brief.indexOf(h));
     expect(positions.every((p) => p >= 0)).toBe(true);

@@ -1,5 +1,5 @@
 /**
- * Decay_Word: the plain-English state label for a creature (Req 3.2).
+ * Decay_Word: the plain-English state label for a creature.
  *
  * Reuses the ghost/zombie word tables from `lib/estate-view.ts`; risen,
  * tombstone and coffin use the plain labels from product.md ("risen",

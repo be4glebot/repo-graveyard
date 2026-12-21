@@ -1,11 +1,11 @@
 "use client";
 
 /**
- * Shared badge dialog: live preview, haunted/flat toggle and copyable
- * Markdown and HTML snippets. The parent mounts it only while open, so all
- * state (style, "Copied", failures) resets on every open.
- *
- * Requirements: 7.3-7.14, 8.2-8.6, 9.1-9.9
+ * The single Share dialog: two link buttons (garden = day, graveyard =
+ * `?lights=off`) and a collapsed "Add a badge to your README" section with one
+ * live preview, the Spooky/Plain switch and a Markdown snippet. The parent
+ * mounts it only while open, so all state (style, "Copied", failures, the
+ * expanded section) resets on every open.
  */
 
 import {
@@ -19,11 +19,14 @@ import {
 import { createPortal } from "react-dom";
 import type { BadgeStyle } from "@/lib/badge";
 import { buildBadgeSnippets, type BadgeTarget } from "@/lib/badge-snippets";
+import { SHARE_COPY } from "@/lib/day-copy";
+import { buildShareLinks } from "@/lib/share-links";
 import { resolveSiteUrl } from "@/lib/site-meta";
-import HelpTip from "@/components/ui/HelpTip";
 import { useTheme } from "@/components/scene/ThemeProvider";
 
 export const COPIED_MESSAGE = "Copied";
+/** Screen-reader message for a link copy (the button itself shows "Copied"). */
+export const LINK_COPIED_MESSAGE = "Link copied";
 export const COPY_FAILED_MESSAGE = "Could not copy. Select the text instead.";
 /** How long "Copied" stays visible. */
 export const COPIED_RESET_MS = 2000;
@@ -31,7 +34,7 @@ export const COPIED_RESET_MS = 2000;
 const FOCUSABLE =
   'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
 
-type SnippetKind = "markdown" | "html";
+type CopyKind = "garden" | "graveyard" | "markdown";
 
 export interface BadgeDialogProps {
   target: BadgeTarget;
@@ -41,6 +44,9 @@ export interface BadgeDialogProps {
 
 const BUTTON_CLASS =
   "seance-focus min-h-[44px] shrink-0 cursor-pointer rounded-sm border border-iron-500 bg-night-900 px-3 py-2 font-heading text-[13px] uppercase tracking-[0.08em] text-moon-100 hover:bg-night-sky motion-safe:transition-colors";
+
+const LINK_BUTTON_CLASS =
+  "seance-focus min-h-[48px] flex-1 cursor-pointer rounded-sm border border-candle-400 bg-night-900 px-4 py-3 font-heading text-[14px] uppercase tracking-[0.08em] text-moon-100 hover:bg-night-sky motion-safe:transition-colors";
 
 const TEXTAREA_CLASS =
   "seance-focus w-full resize-y break-all rounded-sm border border-iron-500 bg-night-950 p-2 font-fact text-[13px] text-moon-100";
@@ -109,6 +115,7 @@ export function BadgeDialog({ target, onClose, openerRef }: BadgeDialogProps) {
   const { theme } = useTheme();
   const headingId = useId();
   const groupName = useId();
+  const sectionId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -124,7 +131,8 @@ export function BadgeDialog({ target, onClose, openerRef }: BadgeDialogProps) {
   const [style, setStyle] = useState<BadgeStyle>("haunted");
   const [previewFailedUrl, setPreviewFailedUrl] = useState<string | null>(null);
   const [status, setStatus] = useState("");
-  const [copied, setCopied] = useState<SnippetKind | null>(null);
+  const [copied, setCopied] = useState<CopyKind | null>(null);
+  const [badgeOpen, setBadgeOpen] = useState(false);
 
   const [site] = useState(
     () => resolveSiteUrl(process.env.NEXT_PUBLIC_SITE_URL).origin,
@@ -133,10 +141,7 @@ export function BadgeDialog({ target, onClose, openerRef }: BadgeDialogProps) {
   const previewFailed = previewFailedUrl === snippets.previewUrl;
 
   const isRepo = target.kind === "repo";
-  const heading = isRepo ? "Share this repo" : "Share your graveyard";
-  const intro = isRepo
-    ? "Show this repo\u2019s state (ghost, zombie, tombstone or coffin) on GitHub: paste the snippet below into your README and it displays a small live picture. It updates itself."
-    : "Show your graveyard on your GitHub profile: paste the snippet below into your README and it displays a small live picture of your repos. It updates itself.";
+  const heading = SHARE_COPY.heading[theme];
   const subject = isRepo ? `${target.owner}/${target.repo}` : target.owner;
 
   // Modal setup: remember opener, inert the rest of the page, focus in.
@@ -172,8 +177,6 @@ export function BadgeDialog({ target, onClose, openerRef }: BadgeDialogProps) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        // An open (?) tip closes first; it handles its own Escape.
-        if (dialogRef.current?.querySelector('[data-helptip-open="true"]')) return;
         e.preventDefault();
         e.stopPropagation();
         onCloseRef.current();
@@ -216,7 +219,7 @@ export function BadgeDialog({ target, onClose, openerRef }: BadgeDialogProps) {
   }, []);
 
   const copy = useCallback(
-    async (kind: SnippetKind, text: string) => {
+    async (kind: CopyKind, text: string) => {
       if (timerRef.current !== null) {
         clearTimeout(timerRef.current);
         timerRef.current = null;
@@ -224,7 +227,7 @@ export function BadgeDialog({ target, onClose, openerRef }: BadgeDialogProps) {
       try {
         await navigator.clipboard.writeText(text);
         setCopied(kind);
-        announce(COPIED_MESSAGE);
+        announce(kind === "markdown" ? COPIED_MESSAGE : LINK_COPIED_MESSAGE);
         timerRef.current = setTimeout(() => {
           timerRef.current = null;
           setCopied(null);
@@ -240,37 +243,11 @@ export function BadgeDialog({ target, onClose, openerRef }: BadgeDialogProps) {
 
   if (typeof document === "undefined") return null;
 
-  const snippetBlock = (
-    kind: SnippetKind,
-    label: string,
-    value: string,
-    rows: number,
-    caption: string,
-  ) => (
-    <div className="mt-4 flex flex-col gap-2">
-      <label
-        htmlFor={`${groupName}-${kind}`}
-        className="font-heading text-[13px] uppercase tracking-[0.08em] text-moon-300"
-      >
-        {caption}
-      </label>
-      <textarea
-        id={`${groupName}-${kind}`}
-        readOnly
-        rows={rows}
-        value={value}
-        onFocus={(e) => e.currentTarget.select()}
-        className={TEXTAREA_CLASS}
-      />
-      <button
-        type="button"
-        className={`${BUTTON_CLASS} self-start`}
-        onClick={() => void copy(kind, value)}
-      >
-        {copied === kind ? "Copied" : `Copy ${label}`}
-      </button>
-    </div>
-  );
+  /** Read the live URL at click time so the links follow the current view. */
+  const copyLink = (kind: "garden" | "graveyard") => {
+    const links = buildShareLinks(site, window.location.pathname, window.location.search);
+    void copy(kind, kind === "garden" ? links.gardenUrl : links.graveyardUrl);
+  };
 
   return createPortal(
     <div
@@ -308,100 +285,139 @@ export function BadgeDialog({ target, onClose, openerRef }: BadgeDialogProps) {
           </button>
         </div>
 
-        <div className="mt-3 flex flex-col items-start gap-2">
-          <p className="m-0 text-[14px] leading-snug text-moon-300" data-testid="share-intro">
-            {intro}
-          </p>
-            <HelpTip
-              inline
-              testId="share-help"
+        <div className="mt-4 flex flex-col gap-3 min-[480px]:flex-row">
+          <button
+            type="button"
+            className={LINK_BUTTON_CLASS}
+            onClick={() => copyLink("garden")}
+          >
+            {copied === "garden" ? SHARE_COPY.copied : SHARE_COPY.copyGarden}
+          </button>
+          <button
+            type="button"
+            className={LINK_BUTTON_CLASS}
+            onClick={() => copyLink("graveyard")}
+          >
+            {copied === "graveyard" ? SHARE_COPY.copied : SHARE_COPY.copyGraveyard}
+          </button>
+        </div>
+
+        <button
+          type="button"
+          aria-expanded={badgeOpen}
+          aria-controls={sectionId}
+          onClick={() => setBadgeOpen((open) => !open)}
+          className="seance-focus mt-4 inline-flex min-h-[44px] cursor-pointer items-center gap-2 bg-transparent p-0 text-[14px] text-moon-300 underline underline-offset-4 hover:text-moon-100"
+        >
+          <span>{SHARE_COPY.badgeToggle}</span>
+          <span aria-hidden="true">{badgeOpen ? "\u25B4" : "\u25BE"}</span>
+        </button>
+
+        {badgeOpen && (
+          <div id={sectionId} data-testid="badge-section">
+            <div
+              data-testid="badge-preview"
+              className="mt-3 flex min-h-[44px] items-center rounded-sm bg-night-950 p-3"
             >
-              A small image that shows {isRepo ? "this repo\u2019s" : "your repos\u2019"} state, drawn live
-              from GitHub. Paste the snippet into a README and the picture appears there. Choose Spooky (crimson and ghost colours) or Plain (a neutral shield). Nothing on GitHub is changed; to remove it, delete the snippet.
-            </HelpTip>
+              {previewFailed ? (
+                <p className="m-0 text-[14px] text-moon-300">
+                  Preview unavailable for {subject}.
+                </p>
+              ) : (
+                // eslint-disable-next-line @next/next/no-img-element -- SVG endpoint; next/image adds nothing
+                <img
+                  key={snippets.previewUrl}
+                  src={snippets.previewUrl}
+                  alt={`Repo Graveyard badge for ${subject}`}
+                  height={20}
+                  onError={() => setPreviewFailedUrl(snippets.previewUrl)}
+                />
+              )}
+            </div>
 
-        </div>
-
-        <div
-          data-testid="badge-preview"
-          className="mt-4 flex min-h-[44px] items-center rounded-sm bg-night-950 p-3"
-        >
-          {previewFailed ? (
-            <p className="m-0 text-[14px] text-moon-300">
-              Preview unavailable for {subject}.
-            </p>
-          ) : (
-            // eslint-disable-next-line @next/next/no-img-element -- SVG endpoint; next/image adds nothing
-            <img
-              key={snippets.previewUrl}
-              src={snippets.previewUrl}
-              alt={`Repo Graveyard badge for ${subject}`}
-              height={20}
-              onError={() => setPreviewFailedUrl(snippets.previewUrl)}
-            />
-          )}
-        </div>
-
-        <fieldset
-          role="radiogroup"
-          className="m-0 mt-4 min-w-0 border-0 p-0"
-        >
-          <legend className="mb-2 p-0 font-heading text-[13px] uppercase tracking-[0.08em] text-moon-300">
-            Pick a look
-          </legend>
-          <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2">
-            {STYLES.map((s) => {
-              const selected = style === s.value;
-              const previewUrl = buildBadgeSnippets(site, target, s.value).previewUrl;
-              return (
-                <label
-                  key={s.value}
-                  data-testid={`style-card-${s.value}`}
-                  data-selected={selected ? "true" : "false"}
-                  className={`relative flex min-h-[44px] cursor-pointer flex-col gap-2 rounded-sm border p-3 motion-safe:transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-candle-400 ${
-                    selected
-                      ? "border-candle-400 bg-night-900 shadow-[0_0_0_1px_var(--color-candle-400)]"
-                      : "border-iron-500 bg-night-950 hover:bg-night-900"
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name={`${groupName}-style`}
-                    value={s.value}
-                    checked={selected}
-                    onChange={() => setStyle(s.value)}
-                    aria-label={s.accessibleName}
-                    aria-describedby={`${groupName}-hint-${s.value}`}
-                    className="seance-focus absolute inset-0 m-0 size-full cursor-pointer opacity-0"
-                  />
-                  <span className="flex items-center justify-between gap-2">
-                    <span className="font-heading text-[14px] uppercase tracking-[0.08em] text-moon-100">
-                      {s.label}
-                    </span>
-                    <span
-                      aria-hidden="true"
-                      className={`text-[12px] ${selected ? "text-candle-400" : "text-moon-300"}`}
+            <fieldset
+              role="radiogroup"
+              className="m-0 mt-4 min-w-0 border-0 p-0"
+            >
+              <legend className="mb-2 p-0 font-heading text-[13px] uppercase tracking-[0.08em] text-moon-300">
+                Pick a look
+              </legend>
+              <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2">
+                {STYLES.map((s) => {
+                  const selected = style === s.value;
+                  const previewUrl = buildBadgeSnippets(site, target, s.value).previewUrl;
+                  return (
+                    <label
+                      key={s.value}
+                      data-testid={`style-card-${s.value}`}
+                      data-selected={selected ? "true" : "false"}
+                      className={`relative flex min-h-[44px] cursor-pointer flex-col gap-2 rounded-sm border p-3 motion-safe:transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-candle-400 ${
+                        selected
+                          ? "border-candle-400 bg-night-900 shadow-[0_0_0_1px_var(--color-candle-400)]"
+                          : "border-iron-500 bg-night-950 hover:bg-night-900"
+                      }`}
                     >
-                      {selected ? "\u25CF Selected" : "\u25CB"}
-                    </span>
-                  </span>
-                  <span className="flex min-h-[32px] items-center rounded-sm bg-night-950 p-2">
-                    <StyleThumb key={previewUrl} url={previewUrl} name={s.label} />
-                  </span>
-                  <span
-                    id={`${groupName}-hint-${s.value}`}
-                    className="text-[13px] leading-snug text-moon-300"
-                  >
-                    {s.hint}
-                  </span>
-                </label>
-              );
-            })}
-          </div>
-        </fieldset>
+                      <input
+                        type="radio"
+                        name={`${groupName}-style`}
+                        value={s.value}
+                        checked={selected}
+                        onChange={() => setStyle(s.value)}
+                        aria-label={s.accessibleName}
+                        aria-describedby={`${groupName}-hint-${s.value}`}
+                        className="seance-focus absolute inset-0 m-0 size-full cursor-pointer opacity-0"
+                      />
+                      <span className="flex items-center justify-between gap-2">
+                        <span className="font-heading text-[14px] uppercase tracking-[0.08em] text-moon-100">
+                          {s.label}
+                        </span>
+                        <span
+                          aria-hidden="true"
+                          className={`text-[12px] ${selected ? "text-candle-400" : "text-moon-300"}`}
+                        >
+                          {selected ? "\u25CF Selected" : "\u25CB"}
+                        </span>
+                      </span>
+                      <span className="flex min-h-[32px] items-center rounded-sm bg-night-950 p-2">
+                        <StyleThumb key={previewUrl} url={previewUrl} name={s.label} />
+                      </span>
+                      <span
+                        id={`${groupName}-hint-${s.value}`}
+                        className="text-[13px] leading-snug text-moon-300"
+                      >
+                        {s.hint}
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
 
-        {snippetBlock("markdown", "Markdown", snippets.markdown, 3, "Paste into your README (Markdown)")}
-        {snippetBlock("html", "HTML", snippets.html, 4, "Or as HTML")}
+            <div className="mt-4 flex flex-col gap-2">
+              <label
+                htmlFor={`${groupName}-markdown`}
+                className="font-heading text-[13px] uppercase tracking-[0.08em] text-moon-300"
+              >
+                Paste into your README (Markdown)
+              </label>
+              <textarea
+                id={`${groupName}-markdown`}
+                readOnly
+                rows={3}
+                value={snippets.markdown}
+                onFocus={(e) => e.currentTarget.select()}
+                className={TEXTAREA_CLASS}
+              />
+              <button
+                type="button"
+                className={`${BUTTON_CLASS} self-start`}
+                onClick={() => void copy("markdown", snippets.markdown)}
+              >
+                {copied === "markdown" ? COPIED_MESSAGE : "Copy Markdown"}
+              </button>
+            </div>
+          </div>
+        )}
 
         <p
           role="status"

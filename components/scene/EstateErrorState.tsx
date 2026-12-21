@@ -7,7 +7,7 @@
  * (`"invalid-estate"`), so there is nothing to key copy on — there is exactly
  * one viewer-facing outcome: the estate could not be summoned. Per the design
  * this renders a **full-page** state that replaces the scene entirely, never an
- * inline banner within a partial or empty graveyard (Req 12.8).
+ * inline banner within a partial or empty graveyard.
  *
  * The optional `detail` is a short, author-controlled diagnostic (no tokens, no
  * PII) surfaced by `loadEstate` for logs; it is never required to render the
@@ -17,11 +17,12 @@
  * server presentational component and intentionally omits `"use client"`. It
  * renders deterministically (no clock, no client state), so server and client
  * HTML are identical. All colors come from `@theme` tokens — no hardcoded hex.
- *
- * Requirements: 12.8
  */
 
+"use client";
+
 import Link from "next/link";
+import { useTheme } from "./ThemeProvider";
 
 export interface EstateErrorStateProps {
   /**
@@ -38,14 +39,17 @@ export interface EstateErrorStateProps {
  * viewport (replacing the scene), centers the message, and offers a way home so
  * the state is never a dead end. Presentation-only, no interactivity.
  *
- * Takes no parameters: `EstateError` has a single kind and its `detail` is
- * log-only, so there is nothing to vary the render on. The route calls
+ * Takes no props: `EstateError` has a single kind and its `detail` is
+ * log-only. The only input is the active theme (read from context, night when
+ * there is no provider), which sets `data-theme` so day tokens apply. The route calls
  * `<EstateErrorState />`; `EstateErrorStateProps` exists only to document the
  * (deliberately ignored) `detail`.
  */
 export default function EstateErrorState() {
+  const { theme } = useTheme();
   return (
     <main
+      data-theme={theme}
       className="flex min-h-full flex-col items-center justify-center bg-night-sky p-12"
       style={{
         backgroundImage:
@@ -54,7 +58,7 @@ export default function EstateErrorState() {
     >
       <section
         role="alert"
-        className="flex w-full max-w-[420px] flex-col items-center gap-3 rounded-md border border-crimson-900 bg-night-sky-mid p-8 text-center"
+        className="day-state-card flex w-full max-w-[420px] flex-col items-center gap-3 rounded-md border border-crimson-900 bg-night-sky-mid p-8 text-center"
       >
         <h1 className="m-0 font-heading text-xl font-bold uppercase tracking-[2.5px] text-scene-fg">
           The estate could not be summoned

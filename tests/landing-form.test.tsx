@@ -33,7 +33,7 @@ function getInput(): HTMLInputElement {
 }
 
 function getButton(): HTMLButtonElement {
-  return screen.getByRole("button", { name: "Open the gate" }) as HTMLButtonElement;
+  return screen.getByRole("button", { name: "Enter the graveyard" }) as HTMLButtonElement;
 }
 
 describe("UsernameForm", () => {
@@ -141,11 +141,12 @@ describe("UsernameForm", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("renders the label and input in the UI font (font-ui)", () => {
+  it("labels the input for screen readers and styles it as the search field", () => {
     render(<UsernameForm />);
     const label = document.querySelector("label") as HTMLLabelElement;
-    expect(label.classList.contains("font-ui")).toBe(true);
-    expect(getInput().classList.contains("font-ui")).toBe(true);
+    expect(label.classList.contains("sr-only")).toBe(true);
+    expect(label.htmlFor).toBe(getInput().id);
+    expect(getInput().classList.contains("landing-search-input")).toBe(true);
   });
 
   it("places the input before the button in tab order (input -> button)", async () => {

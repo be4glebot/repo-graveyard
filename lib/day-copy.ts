@@ -4,6 +4,7 @@
  * original wording and stay as they were; data, ids and test ids never change.
  */
 import type { Theme } from "./theme-art";
+import type { TransitionPlan } from "./theme-transition";
 
 export interface DayCopyEntry {
   readonly night: string;
@@ -106,6 +107,9 @@ export const DAY_COPY = {
     day: "A keepsake will be placed here when a project is set aside.",
   },
 
+  // Header pill on the sample estate (shown uppercase by the header).
+  "estate.pill": { night: "Haunted Estate", day: "Sample garden" },
+
   // Map whispers. `{repo}` is replaced with the repo name.
   "whisper.zombie": {
     night: "{repo} is still waiting for you…",
@@ -143,6 +147,118 @@ export const DAY_CARD_COPY = {
   starOne: "{n} star",
   starMany: "{n} stars",
 } as const;
+
+/**
+ * Day copy for the edge screens (unknown user, GitHub unreachable, app 404).
+ * Day only; night copy stays in `edgeCopy` (`lib/edge-states.ts`). No digits.
+ */
+export const EDGE_DAY_COPY = {
+  notFound: {
+    heading: "We couldn't find a garden by that name",
+    body: "We looked everywhere and found no garden under that name. Check the spelling, or tour the sample garden instead.",
+  },
+  network: {
+    heading: "We can't reach GitHub right now",
+    body: "The road to GitHub is cut off right now, and it was not your doing. Try again in a moment, or tour the sample garden.",
+  },
+  appNotFound: {
+    heading: "We couldn't find a garden by that name",
+    body: "That page isn't here. Try again from the gate, or tour the sample garden.",
+  },
+  rateLimited: {
+    heading: "The garden is resting",
+    body: "GitHub asked us to slow down. Try again in a few minutes.",
+  },
+  serverError: {
+    heading: "Something went wrong on our end",
+    body: "Give it a moment and try again.",
+  },
+  empty: {
+    heading: "Nothing planted here yet",
+    body: "This account has no public repositories to show.",
+  },
+  tour: "Tour the sample garden",
+  retry: "Try again",
+} as const;
+
+/** Loading card strings (rotating lines, slow note, progress bar labels). No digits. */
+export const LOADING_COPY = {
+  lines: {
+    day: ["Counting the flowers…", "Waking the statues…", "Opening the gate…"],
+    night: [
+      "Walking the grounds…",
+      "Counting the graves…",
+      "Lighting the lanterns…",
+    ],
+  },
+  note: {
+    day: "Big gardens take a little longer the first time.",
+    night: "Big graveyards take a little longer the first time.",
+  },
+  progressLabel: "Loading the graveyard",
+  progressText: "Still loading",
+} as const;
+
+/**
+ * Header toggle strings, shared by both themes. `lights` / `sound` are the
+ * visible labels; the others are the state-based accessible names.
+ */
+export const TOGGLE_COPY = {
+  lights: "Lights",
+  sound: "Sound",
+  lightsOn: "Lights on",
+  lightsOff: "Lights off",
+  soundOn: "Sound on",
+  soundOff: "Sound off",
+} as const;
+
+/**
+ * Share dialog and entry-point strings. `heading` and `entry` differ by theme;
+ * the rest are shared. Night wording ("Share this grave", "Share your
+ * graveyard") is the original product voice.
+ */
+export const SHARE_COPY = {
+  heading: { night: "Share this grave", day: "Share" },
+  /** Header entry-point label. */
+  entry: { night: "Share your graveyard", day: "Share" },
+  /** Day info card entry-point label. */
+  cardEntry: "Share",
+  copyGarden: "Copy garden link",
+  copyGraveyard: "Copy graveyard link",
+  copied: "Copied",
+  badgeToggle: "Add a badge to your README",
+} as const;
+
+/**
+ * Site name per theme. Documented exception to the banned-words rule: the
+ * night name is the product name. Metadata and og:image keep the night name.
+ */
+export const SITE_NAME_COPY = { night: "Repo Graveyard", day: "Repo Garden" } as const;
+
+/** Landing tagline naming both halves. Documented exception (names the night product). */
+export const LANDING_TAGLINE = "Repo Garden by day. Repo Graveyard by night.";
+
+/** Live cutscene state: the plan and the ms of the latest boundary reached. */
+export interface WordmarkPhase {
+  readonly plan: TransitionPlan;
+  readonly stage: number;
+}
+
+/**
+ * The wordmark to show. Without a cutscene it follows the theme. During a
+ * Lights cutscene (either direction) it shows the starting theme's name until
+ * the switch point (`plan.commitAt`, hidden under the dark or the dawn wash)
+ * and the target's name from then on, so it changes in step with the scene.
+ * Pure.
+ */
+export function wordmarkFor(theme: Theme, phase: WordmarkPhase | null): string {
+  if (phase && phase.plan.total > 0) {
+    const { plan, stage } = phase;
+    const shown = stage >= plan.commitAt ? plan.target : plan.from;
+    return SITE_NAME_COPY[shown];
+  }
+  return theme === "day" ? SITE_NAME_COPY.day : SITE_NAME_COPY.night;
+}
 
 /** Friendly "last tended" wording from whole days quiet. Pure; no clock. */
 export function lastTendedPhrase(daysQuiet: number): string {

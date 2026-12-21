@@ -18,7 +18,7 @@
  * `useParallax(rootRef, { reducedMotion })`, which writes `--px`/`--py` (each in
  * `[-1, 1]`) on the root. Each band reads those vars through a `translate3d`
  * `calc()` with the pinned per-band maxima — background moves least, near fog
- * most — so a farther layer never out-travels a nearer one (Req 2.5). The
+ * most — so a farther layer never out-travels a nearer one. The
  * chrome and the lantern take NO parallax transform.
  *
  *   | Band        | z  | Contents                              | Max offset |
@@ -39,7 +39,7 @@
  * ## Fog (two sites, data-encoded)
  *
  * Fog encodes the zombie population and renders at the gate and on hallowed
- * ground (Req 6.1); the sky and crypt carry no fog. Both the far (`dense`,
+ * ground; the sky and crypt carry no fog. Both the far (`dense`,
  * z 10, below creatures) and near (`thin`, z 25, above creatures) layers derive
  * their opacity from the SAME `fogDensity(zombieCount)` call and are null iff
  * the zombie count is 0 — so on hallowed ground (0 zombies) both collapse to
@@ -52,18 +52,16 @@
  * through three pure steps: apply the active filter (a decay word, the gate's
  * "Risen", or "all"); `orderForPlace(place, filtered)`; `paginate(ordered,
  * PLOT_SIZE)`. The clamped plot is handed to `DepthScatter`, which scatters it
- * (Req 5.1). Every creature in the plot is rendered individually — no "+N more"
+ *. Every creature in the plot is rendered individually — no "+N more"
  * collapse. The decay word of a row is read from its existing `decayLevel`.
  *
  * ## Focus on arrival
  *
  * On mount the view moves keyboard focus to the `PlaceHeading` (a
  * `tabIndex={-1}` target) so screen-reader and keyboard users land on the
- * place's name (Req 9.3 / 13.5). The travel transition performs the same move
+ * place's name. The travel transition performs the same move
  * on `done`; this mount focus covers the reduced-motion / no-travel path and
  * deep-link arrivals.
- *
- * Requirements: 2.1, 2.5, 3.1, 3.7, 4.1, 4.2, 4.3, 4.4, 4.9, 5.1, 6.1, 8.2, 8.3
  */
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
@@ -90,6 +88,7 @@ import {
   PLOT_SIZE,
   COMPACT_CHROME_FALLBACK_PX,
   compactPlotSize,
+  compactTopFallbackPx,
   stageBand,
   plaqueCopy,
   type PlaceFilter,
@@ -98,11 +97,11 @@ import {
 import { ancientZombieCount, summaryCounts } from "@/lib/scene-view";
 
 /**
- * Per-band parallax transforms, pinned to the design's depth maxima (Req 2.5):
+ * Per-band parallax transforms, pinned to the design's depth maxima:
  * the background moves ≈8px, the creatures / plaques / far fog ≈16px, and the
  * near fog ≈26px at `|--px| = 1`. Each is a GPU-friendly `translate3d` reading
  * `--px`/`--py` (default 0 so SSR/first paint is neutral); only `transform`
- * animates, keeping the parallax on the compositor (Req 9.1). The chrome and
+ * animates, keeping the parallax on the compositor. The chrome and
  * the lantern deliberately carry none.
  */
 const BG_PARALLAX: CSSProperties = {
@@ -124,13 +123,6 @@ const NEAR_FOG_PARALLAX: CSSProperties = {
  * title block (heading + subtitle + chips, ~150px).
  */
 const CHROME_BOTTOM_FALLBACK_PX = 112 + 150;
-
-/** Fallback top-chrome bottom (px) for the compact layout before measuring. */
-const COMPACT_TOP_FALLBACK_PX =
-  COMPACT_CHROME_FALLBACK_PX.header +
-  COMPACT_CHROME_FALLBACK_PX.returnLink +
-  COMPACT_CHROME_FALLBACK_PX.titleBlock +
-  COMPACT_CHROME_FALLBACK_PX.chips;
 
 export interface PlaceViewProps {
   /** Which place this view shows. */
@@ -157,7 +149,7 @@ export interface PlaceViewProps {
   reducedMotion?: boolean;
   /**
    * Mirror of `SceneView`'s lights state. Threaded to `LanternCursor`, which
-   * renders nothing while the lights are on (Req 3.7). Defaults to lights-off
+   * renders nothing while the lights are on. Defaults to lights-off
    * (the readable lantern mode) when omitted so standalone renders/tests still
    * get the overlay.
    */
@@ -216,16 +208,26 @@ export default function GatePlaceView({
       : typeof window !== "undefined" && window.innerWidth > 0
         ? window.innerWidth
         : 375;
-  const pageSize = compact ? compactPlotSize(layoutW) : PLOT_SIZE;
+  const layoutH =
+    box.h > 0
+      ? box.h
+      : typeof window !== "undefined" && window.innerHeight > 0
+        ? window.innerHeight
+        : 812;
+  const pageSize = compact ? compactPlotSize(layoutW, layoutH, theme) : PLOT_SIZE;
+
+  // Day hides the chips, so a stored decay filter must not apply there; the
+  // stored filter itself is untouched so night restores it.
+  const effectiveFilter: PlaceFilter = theme === "day" ? "all" : activeFilter;
 
   // Derivation pipeline: filter → order → paginate. Memoized on the inputs so
   // the plots are recomputed only when the rows/filter actually change.
   const plots = useMemo(() => {
-    return placePlots(place, rows, activeFilter, pageSize);
-  }, [place, rows, activeFilter, pageSize]);
+    return placePlots(place, rows, effectiveFilter, pageSize);
+  }, [place, rows, effectiveFilter, pageSize]);
 
   // Clamp the incoming plot index into range so a stale/out-of-range value can
-  // never index past the plots (Req 8.3). `paginate` always returns ≥ 1 plot.
+  // never index past the plots. `paginate` always returns ≥ 1 plot.
   const plotCount = plots.length;
   const clampedIndex = Math.min(Math.max(0, plotIndex), plotCount - 1);
   const currentPlot = plots[clampedIndex] ?? [];
@@ -241,7 +243,7 @@ export default function GatePlaceView({
     return plaqueCopy(place, rows.length, undefined, theme);
   }, [place, rows, theme]);
 
-  // Fog renders at the gate AND on hallowed ground (Req 6.1); sky/crypt get no
+  // Fog renders at the gate AND on hallowed ground; sky/crypt get no
   // fog. The fog density is the place's zombie count (`summaryCounts.zombie`),
   // which is the gate's zombie population and 0 on the ground — so both fog
   // layers there collapse to null while the band structure stays uniform.
@@ -267,7 +269,7 @@ export default function GatePlaceView({
     : {};
 
   // Move focus to the heading on arrival so keyboard/screen-reader users land
-  // on the place's name (Req 9.3 / 13.5). Runs once per place entry.
+  // on the place's name. Runs once per place entry.
   const headingRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     headingRef.current?.focus();
@@ -335,10 +337,10 @@ export default function GatePlaceView({
     const sceneH =
       box.h > 0 ? box.h : typeof window !== "undefined" ? window.innerHeight : 0;
     const measured = chromeBottomPx !== CHROME_BOTTOM_FALLBACK_PX;
-    const top = measured ? chromeBottomPx : COMPACT_TOP_FALLBACK_PX;
+    const top = measured ? chromeBottomPx : compactTopFallbackPx(theme);
     const barTop = barTopPx ?? sceneH - COMPACT_CHROME_FALLBACK_PX.bottomBar;
     return stageBand(sceneH, top, barTop);
-  }, [compact, box.h, chromeBottomPx, barTopPx]);
+  }, [compact, box.h, chromeBottomPx, barTopPx, theme]);
 
   return (
     <div
@@ -346,9 +348,11 @@ export default function GatePlaceView({
       data-scene-root
       data-testid="place-view"
       data-place={place}
-      // Under 720px tall the place keeps a 720px board and the page scrolls, so
-      // the chrome, creatures and pager never share the same few pixels (25.3).
-      className="relative min-h-dvh w-full overflow-x-hidden overflow-y-auto [@media(max-height:719px)]:min-h-[720px] min-[768px]:max-[1099px]:[@media(max-height:779px)]:min-h-[780px]"
+      // Short viewports keep a minimum board and the page scrolls, so the
+      // chrome, creatures and pager never share the same few pixels: 720px
+      // below 1100px wide (780px from 768-1099), 620px from 1100px up, which
+      // keeps a typical laptop browser window (about 1366x650) scroll-free.
+      className="relative min-h-dvh w-full overflow-x-hidden overflow-y-auto max-[1099px]:[@media(max-height:719px)]:min-h-[720px] min-[768px]:max-[1099px]:[@media(max-height:779px)]:min-h-[780px] min-[1100px]:[@media(max-height:619px)]:min-h-[620px]"
       style={{ backgroundColor: "var(--color-night-sky)" }}
     >
       {/* --- Background band (z 0): the per-place painted cover with its top/
@@ -381,7 +385,7 @@ export default function GatePlaceView({
         // Desktop: on short viewports the scatter box gives up its bottom
         // slice, so the creature ground line (85% of the box) stays above the
         // pager instead of running under it (25.3). Zero at 1023px and taller.
-        className="absolute inset-x-0 top-0 z-20 h-full min-[1100px]:h-[calc(100%-max(0px,150px-18%))] min-[768px]:max-[1099px]:h-[calc(100%-max(0px,180px-17.6%))]"
+        className="absolute inset-x-0 top-0 z-[38] h-full min-[1100px]:h-[calc(100%-max(0px,150px-18%))] min-[768px]:max-[1099px]:h-[calc(100%-max(0px,180px-17.6%))]"
         style={CREATURE_PARALLAX}
       >
         <div className="relative mx-auto h-full w-full max-w-[1440px] px-6">
@@ -449,17 +453,21 @@ export default function GatePlaceView({
             >
               <PlaceHeading ref={headingRef} name={dayCopy(theme, placeNameKey(place))} copy={copy} />
             </div>
-            <div
-              data-testid="place-chips-row"
-              className="pointer-events-auto overflow-x-auto [&>div]:w-max [&>div]:flex-nowrap [&>div]:justify-start"
-            >
-              <FilterChips
-                place={place}
-                rows={rows}
-                activeFilter={activeFilter}
-                onFilterChange={onFilterChange}
-              />
-            </div>
+            {theme === "day" ? null : (
+              <div
+                data-testid="place-chips-row"
+                className="pointer-events-auto -mx-4 overflow-x-auto overscroll-x-contain px-4 scroll-px-4 [&>div]:w-max [&>div]:flex-nowrap [&>div]:justify-start"
+                style={{ touchAction: "pan-x" }}
+              >
+                <FilterChips
+                  place={place}
+                  rows={rows}
+                  activeFilter={activeFilter}
+                  onFilterChange={onFilterChange}
+                  theme={theme}
+                />
+              </div>
+            )}
           </div>
 
           {/* --- Bottom bar: the pager, fixed to the bottom with safe-area
@@ -511,6 +519,7 @@ export default function GatePlaceView({
           rows={rows}
           activeFilter={activeFilter}
           onFilterChange={onFilterChange}
+          theme={theme}
         />
       </div>
 

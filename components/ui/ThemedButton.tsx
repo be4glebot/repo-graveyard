@@ -49,6 +49,7 @@ export default function ThemedButton(props: ThemedButtonProps) {
         href={href}
         rel={rel}
         target={target}
+        data-variant={variant ?? "iron"}
         className={themedButtonClass(variant, className)}
       >
         {children}
@@ -60,6 +61,7 @@ export default function ThemedButton(props: ThemedButtonProps) {
     <button
       {...rest}
       type={type ?? "button"}
+      data-variant={variant ?? "iron"}
       className={themedButtonClass(variant, className)}
     >
       {children}

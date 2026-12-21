@@ -67,7 +67,9 @@ describe("graveyard errors", () => {
         const withMarker: LoadError =
           error.kind === "server-error" ? { ...error, detail: marker } : error;
         const res = mapLoadError(withMarker, nowMs);
-        const want = fixed[withMarker.kind];
+        // `network` maps to the same public response as `server-error`.
+        const want =
+          fixed[withMarker.kind === "network" ? "server-error" : withMarker.kind];
         expect(res.status).toBe(want.status);
         expect(res.body).toEqual({ error: want.error });
         expect(JSON.stringify(res)).not.toContain(marker);

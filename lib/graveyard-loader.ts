@@ -18,8 +18,6 @@
  * `loadGraveyard` takes an optional `deps` so tests can inject a fake transport
  * and cache client; the default wires the production GitHub transport and an
  * Upstash Redis client (or `null` when Redis is not configured).
- *
- * Requirements: 1.4, 2.2, 2.3, 2.5
  */
 
 import "server-only";
@@ -76,7 +74,7 @@ async function defaultCacheClient(): Promise<CacheClient | null> {
 /**
  * Loads the graveyard for `rawUsername`.
  *
- * Flow (Req 1.4, 2.2, 2.3, 2.5):
+ * Flow:
  * 1. Validate first. If the username is invalid, return `invalid-username`
  *    immediately — before constructing or touching any dependency, so an
  *    invalid username makes zero cache and zero transport calls.
@@ -120,7 +118,13 @@ export async function loadGraveyard(
   // logged here (kind + redacted status/GraphQL message, never the token) so a
   // gateway timeout or upstream failure is not silent in production logs.
   if (!fetched.ok) {
-    if (fetched.error.kind === "server-error") {
+    if (fetched.error.kind === "network") {
+      // Warn level: an unreachable GitHub is an environment condition, not an
+      // app fault, and must not raise the Next dev error overlay.
+      console.warn(
+        `[graveyard-loader] network failure loading "${login}": ${fetched.error.detail ?? "no detail"}`,
+      );
+    } else if (fetched.error.kind === "server-error") {
       console.error(
         `[graveyard-loader] server-error loading "${login}": ${fetched.error.detail ?? "no detail"}`,
       );

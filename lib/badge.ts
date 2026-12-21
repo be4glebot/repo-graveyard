@@ -41,21 +41,21 @@ interface Colors {
 }
 
 /**
- * Closed colour set. Every hex value is copied from an `@theme` token in
- * app/globals.css (a standalone SVG loaded via <img> cannot read CSS variables).
+ * Closed colour set. Hex values mirror the design tokens in
+ * app/styles/tokens.css (a standalone SVG loaded via <img> cannot read CSS variables).
  */
 export const BADGE_PALETTE = {
-  ghost: { fill: "#9fe7ff", text: "#05060a" }, // ghost-300
-  risen: { fill: "#f4b860", text: "#05060a" }, // candle-400
-  zombie: { fill: "#e2555f", text: "#05060a" }, // crimson-400
-  tombstone: { fill: "#ecead9", text: "#05060a" }, // moon-pale
-  coffin: { fill: "#4a4f5e", text: "#ecead9" }, // ink-600
-  neutral: { fill: "#6b6556", text: "#ecead9" }, // ink-400
-  fallback: { fill: "#8d897b", text: "#05060a" }, // scene-fg-faint
-  hauntedLabel: { fill: "#9b1c31", text: "#ecead9" }, // crimson-700 / moon-pale
-  hauntedBase: { fill: "#05060a", text: "#ecead9" }, // night-sky
-  flatLabel: { fill: "#e2dccb", text: "#1f2330" }, // paper-border / ink-900
-  flatOutline: { fill: "#4a4f5e", text: "#1f2330" }, // ink-600
+  ghost: { fill: "#9fc7d8", text: "#0b0a0d" }, // spectral
+  risen: { fill: "#e8b65a", text: "#0b0a0d" }, // candle
+  zombie: { fill: "#8a9a62", text: "#0b0a0d" }, // moss
+  tombstone: { fill: "#ece8da", text: "#0b0a0d" }, // bone
+  coffin: { fill: "#4a4f5e", text: "#ece8da" }, // iron, lifted
+  neutral: { fill: "#a39e8f", text: "#0b0a0d" }, // ash
+  fallback: { fill: "#a39e8f", text: "#0b0a0d" }, // ash
+  hauntedLabel: { fill: "#b3263a", text: "#ece8da" }, // blood / bone
+  hauntedBase: { fill: "#0b0a0d", text: "#ece8da" }, // ink
+  flatLabel: { fill: "#e2dccb", text: "#1f2330" }, // paper / ink
+  flatOutline: { fill: "#4a4f5e", text: "#1f2330" },
 } as const satisfies Record<string, Colors>;
 
 const TONE_KEYS: readonly BadgeTone[] = [

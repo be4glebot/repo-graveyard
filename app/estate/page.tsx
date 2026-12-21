@@ -16,18 +16,16 @@
  *     unstable clock read is allowed under Cache Components). That single
  *     server-captured instant is threaded into `SceneView` as `now`, keeping
  *     the client's first paint classified against the same moment and hydration
- *     stable (Req 12.1).
+ *     stable.
  *
  * On a failed load we render the full-page `EstateErrorState`, which replaces
- * the scene entirely rather than showing an inline banner (Req 12.8). On
+ * the scene entirely rather than showing an inline banner. On
  * success we resolve the fixture against `renderedAt` via `resolveEstate`,
  * compute the initial rows with `buildRows`, and hand everything to `SceneView`
  * in `estate` mode with the in-memory `estateOverrides`. The estate carries no
  * truncation, so `truncated` is always `false`, and the owner `username` is
  * `null` on `/estate` per the design flow — the scene header handles a null
- * username (Req 12.3).
- *
- * Requirements: 12.1, 12.3, 12.8
+ * username.
  */
 
 import { Suspense } from "react";
@@ -35,6 +33,8 @@ import { connection } from "next/server";
 
 import EstateErrorState from "@/components/scene/EstateErrorState";
 import SceneView from "@/components/scene/SceneView";
+import { ThemeProvider } from "@/components/scene/ThemeProvider";
+import { parseLightsParam } from "@/lib/share-links";
 import { loadEstate } from "@/lib/estate-loader";
 import { resolveEstate } from "@/lib/estate";
 import { buildRows } from "@/lib/graveyard-view";
@@ -57,9 +57,11 @@ interface EstatePageProps {
 
 async function EstateContent({ searchParams }: EstatePageProps) {
   // Read `?at=` only here, during the initial server render; after hydration
-  // SceneView owns the view and this value is never read again (Req 10.4).
-  const { at: atParam } = await searchParams;
+  // SceneView owns the view and this value is never read again.
+  const { at: atParam, lights } = await searchParams;
   const at = Array.isArray(atParam) ? atParam[0] : atParam;
+  // Scenes open at night; `?lights=on` opens them in daylight (no cutscene).
+  const initialTheme = parseLightsParam(lights);
 
   // Capture the render instant exactly once. `connection()` opts this subtree
   // into dynamic rendering so the unstable clock read is allowed, matching the
@@ -70,7 +72,7 @@ async function EstateContent({ searchParams }: EstatePageProps) {
   const result = await loadEstate();
 
   if (!result.ok) {
-    // Full-page state that replaces the scene entirely (Req 12.8).
+    // Full-page state that replaces the scene entirely.
     return <EstateErrorState />;
   }
 
@@ -89,17 +91,19 @@ async function EstateContent({ searchParams }: EstatePageProps) {
   }
 
   return (
-    <SceneView
-      seanceFixtures={seanceFixtures}
-      rows={rows}
-      repos={repos}
-      truncated={false}
-      username={null}
-      renderedAt={renderedAt}
-      mode="estate"
-      estateOverrides={overrides}
-      at={at}
-    />
+    <ThemeProvider initialTheme={initialTheme}>
+      <SceneView
+        seanceFixtures={seanceFixtures}
+        rows={rows}
+        repos={repos}
+        truncated={false}
+        username={null}
+        renderedAt={renderedAt}
+        mode="estate"
+        estateOverrides={overrides}
+        at={at}
+      />
+    </ThemeProvider>
   );
 }
 

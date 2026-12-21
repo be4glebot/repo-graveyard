@@ -130,6 +130,9 @@ export function mapLoadError(error: LoadError, nowMs: number): ErrorResponse {
         ? { status: 429, body: { error: "rate-limited" } }
         : { status: 429, body: { error: "rate-limited" }, retryAfter };
     }
+    case "network":
+      // Same public contract as server-error; the kind is not exposed.
+      return { status: 502, body: { error: "server-error" } };
     default:
       return { status: 502, body: { error: "server-error" } };
   }

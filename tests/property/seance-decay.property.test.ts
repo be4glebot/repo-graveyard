@@ -10,7 +10,7 @@ import {
   flickerFor,
   type DecayProfileId,
 } from "../../lib/seance-decay";
-import { buildRitualPlan } from "../../lib/seance-ritual";
+import { CANDLE_STAGGER_MS, FIRST_IGNITION_MS, candleArc } from "../../lib/seance-ritual";
 
 const STATES = ["ghost", "risen", "zombie", "tombstone", "coffin"] as const;
 
@@ -105,30 +105,38 @@ describe("seance-decay properties", () => {
     );
   });
 
-  // Feature: the-seance, Property 17: Ritual plan stays within bounds
-  // **Validates: Requirements 10.3**
-  it("ritual plan stays within bounds and is deterministic", () => {
+  // Feature: the-seance, Property 17: Candle arc stays within bounds
+  it("candle arc stays within bounds and is deterministic", () => {
     fc.assert(
-      fc.property(fc.string(), (seed) => {
-        const plan = buildRitualPlan(seed);
-        expect(buildRitualPlan(seed)).toEqual(plan);
-
-        const { candles } = plan;
-        expect(candles.length).toBeGreaterThanOrEqual(3);
-        expect(candles.length).toBeLessThanOrEqual(6);
-
-        for (let i = 1; i < candles.length; i += 1) {
-          const gap = candles[i].igniteAtMs - candles[i - 1].igniteAtMs;
-          expect(gap).toBeGreaterThanOrEqual(200);
-          expect(gap).toBeLessThanOrEqual(600);
+      fc.property(fc.string(), fc.integer({ min: -5, max: 20 }), (seed, count) => {
+        const arc = candleArc(count, seed);
+        expect(candleArc(count, seed)).toEqual(arc);
+        expect(arc.length).toBeGreaterThanOrEqual(3);
+        expect(arc.length).toBeLessThanOrEqual(7);
+        const orders = arc.map((c) => c.igniteOrder).sort((a, b) => a - b);
+        expect(orders).toEqual(arc.map((_, i) => i));
+        for (const c of arc) {
+          expect(c.x).toBeGreaterThanOrEqual(-1);
+          expect(c.x).toBeLessThanOrEqual(1);
+          expect(c.waxHeight).toBeGreaterThanOrEqual(56);
+          expect(c.waxHeight).toBeLessThanOrEqual(82);
+          expect(c.swayS).toBeGreaterThanOrEqual(2.8);
+          expect(c.swayS).toBeLessThanOrEqual(4.6);
+          expect(c.flickS).toBeGreaterThanOrEqual(0.9);
+          expect(c.flickS).toBeLessThanOrEqual(1.5);
+          expect(c.swayDelayS).toBeLessThanOrEqual(0);
+          expect(c.flickDelayS).toBeLessThanOrEqual(0);
+          expect(c.igniteAtMs).toBe(FIRST_IGNITION_MS + c.igniteOrder * CANDLE_STAGGER_MS);
+          expect(c.drips.length).toBeGreaterThanOrEqual(2);
+          expect(c.drips.length).toBeLessThanOrEqual(3);
+          for (const d of c.drips) {
+            expect(Math.abs(d.x)).toBeLessThanOrEqual(9);
+            expect(d.length).toBeGreaterThanOrEqual(7);
+            expect(d.length).toBeLessThanOrEqual(24);
+          }
         }
-        for (const c of candles) {
-          expect(c.fadeMs).toBeGreaterThanOrEqual(500);
-          expect(c.fadeMs).toBeLessThanOrEqual(1500);
-        }
-        const last = candles[candles.length - 1];
-        expect(last.igniteAtMs + last.fadeMs).toBeLessThanOrEqual(2000);
       }),
       { numRuns: 200 },
     );
-  });});
+  });
+});

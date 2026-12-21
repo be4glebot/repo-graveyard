@@ -68,8 +68,9 @@ describe("Property 4: hostile text cannot change the skeleton", () => {
         expect(b.headings).toBe(5);
         expect(b.setext).toBe(0);
         expect(b.fences).toBe(0);
-        expect(b.notices).toBe(hostile.unfinishedBusiness.length);
-        expect(b.noticeOccurrences).toBe(hostile.unfinishedBusiness.length);
+        // One notice per unfinished item, plus one fencing the first step.
+        expect(b.notices).toBe(hostile.unfinishedBusiness.length + 1);
+        expect(b.noticeOccurrences).toBe(hostile.unfinishedBusiness.length + 1);
       }),
       { numRuns: 100 },
     );

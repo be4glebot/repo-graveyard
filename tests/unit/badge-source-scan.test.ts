@@ -43,7 +43,6 @@ const BADGE_CODE = [...PURE_MODULES, ...BADGE_SERVER_FILES];
 // Recorded at task 9.1: package.json must not gain entries for this feature.
 const EXPECTED_DEPENDENCIES = [
   "@octokit/graphql",
-  "@octokit/rest",
   "@upstash/redis",
   "framer-motion",
   "next",

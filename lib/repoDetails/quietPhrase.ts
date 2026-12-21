@@ -1,5 +1,5 @@
 /**
- * Quiet_Phrase formatter (Requirements 11.1-11.4, 11.8).
+ * Quiet_Phrase formatter.
  *
  * Pure and total: reads no clock, performs no I/O, and never throws or
  * returns NaN/undefined. Reuses the ISO-parse + `msPerDay` discipline from
@@ -8,10 +8,10 @@
 
 import { LIFECYCLE_CONFIG } from "../lifecycle";
 
-/** Fixed phrase used when neither timestamp is usable (Req 11.3). */
+/** Fixed phrase used when neither timestamp is usable. */
 export const QUIET_FALLBACK_PHRASE = "quiet for an unknown age";
 
-/** Phrase for a zero (or clamped-negative) duration, below one month (Req 11.4). */
+/** Phrase for a zero (or clamped-negative) duration, below one month. */
 export const QUIET_ZERO_PHRASE = "quiet for less than a month";
 
 const DAYS_PER_YEAR = 365;

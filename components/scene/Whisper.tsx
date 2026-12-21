@@ -8,19 +8,19 @@
  * injected `now` and passes them in as `whispers`, so this component reads no
  * clock and invents no text — it only schedules and fades the strings it is
  * given. When the list is empty (no qualifying data), it renders nothing
- * (Req 8.3).
+ *.
  *
- * Scheduling (Req 8.1/8.4/8.5):
+ * Scheduling:
  * - At most one whisper is visible at a time; the list is cycled in order.
  * - A whisper is shown for 8s, then fades out over a 1s transition.
  * - Successive whispers start no sooner than 20s apart (the 8s visible + 1s
  *   fade + an idle gap sum to the 20s cadence), so the region is quiet between
  *   whispers rather than a constant ticker.
  *
- * Accessibility (Req 8.6): the region is `role="status"` with `aria-live`
+ * Accessibility: the region is `role="status"` with `aria-live`
  * polite so assistive tech announces each whisper without interrupting.
  *
- * Reduced motion (Req 8.2/8.7/8.8): the component reads
+ * Reduced motion: the component reads
  * `prefers-reduced-motion: reduce` via `window.matchMedia` in a mount effect
  * (SSR-guarded). Under reduced motion it does NOT cycle or fade — it shows a
  * single static whisper (the first) with visibility toggled instantly, no
@@ -34,18 +34,16 @@
  * (advancing the index) begins after mount, so there is no hydration mismatch.
  *
  * All type is the IM Fell English narrative face via the `--font-narrative`
- * token; color is the scene foreground token — no hardcoded hex (Req 8.2).
- *
- * Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 8.7, 8.8
+ * token; color is the scene foreground token — no hardcoded hex.
  */
 
 import { useEffect, useState } from "react";
 
-/** Milliseconds a whisper stays fully visible before it begins to fade (Req 8.5). */
+/** Milliseconds a whisper stays fully visible before it begins to fade. */
 const VISIBLE_MS = 8_000;
-/** Milliseconds the fade-out transition runs (Req 8.5). */
+/** Milliseconds the fade-out transition runs. */
 const FADE_MS = 1_000;
-/** Minimum milliseconds between the start of successive whispers (Req 8.4). */
+/** Minimum milliseconds between the start of successive whispers. */
 const MIN_INTERVAL_MS = 20_000;
 /** Idle gap after a whisper fully fades before the next one starts. */
 const IDLE_GAP_MS = MIN_INTERVAL_MS - VISIBLE_MS - FADE_MS;
@@ -55,7 +53,7 @@ export interface WhisperProps {
    * The precomputed, ordered whisper strings from `composeWhispers(rows, repos,
    * now)`. Passing the precomputed list (rather than raw rows/repos/now) keeps
    * this component from reading the clock. An empty list renders nothing
-   * (Req 8.3).
+   *.
    */
   whispers: string[];
 }
@@ -97,7 +95,7 @@ export default function Whisper({ whispers }: WhisperProps) {
   // there is nothing to cycle (0 or 1 whisper). Under reduced motion we fall
   // through to a single static whisper (handled in render); here we simply
   // schedule nothing, which also tears down any in-flight cycle if the
-  // preference flips to reduced (Req 8.7/8.8). Each tick: show for VISIBLE_MS,
+  // preference flips to reduced. Each tick: show for VISIBLE_MS,
   // fade over FADE_MS, idle for the remainder of the 20s cadence, then advance.
   useEffect(() => {
     if (reducedMotion || count <= 1) {
@@ -128,14 +126,14 @@ export default function Whisper({ whispers }: WhisperProps) {
     };
   }, [index, count, reducedMotion]);
 
-  // Nothing to say → render nothing (Req 8.3).
+  // Nothing to say → render nothing.
   if (count === 0) {
     return null;
   }
 
   // Under reduced motion show a single static whisper (the first) with an
-  // instant visibility treatment and NO transition (Req 8.7). Otherwise show
-  // the rotating whisper with a 1s opacity transition for the fade (Req 8.5).
+  // instant visibility treatment and NO transition. Otherwise show
+  // the rotating whisper with a 1s opacity transition for the fade.
   const text = reducedMotion ? whispers[0] : whispers[index % count];
   const shown = reducedMotion ? true : visible;
 

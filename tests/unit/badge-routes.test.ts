@@ -25,7 +25,7 @@ import { GET as getSummary } from "@/app/api/badge/[owner]/route";
 import { GET as getRepo } from "@/app/api/badge/[owner]/[repo]/route";
 
 const SEP = " \u00B7 ";
-const GREY = "#8d897b";
+const GREY = "#a39e8f";
 const SUCCESS_CC = "public, s-maxage=3600, stale-while-revalidate=86400";
 const CT = "image/svg+xml; charset=utf-8";
 

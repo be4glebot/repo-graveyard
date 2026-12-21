@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useId, useRef, useSyncExternalStore } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import type { RefObject } from "react";
 import { createPortal } from "react-dom";
+import { RepoBadgeDialog } from "@/components/badge/RepoBadgeDialog";
 import type { RepoRow } from "@/lib/repoRow";
 import { buildGitHubUrl } from "@/lib/repoDetails/githubUrl";
-import { DAY_CARD_COPY, lastTendedPhrase, starsPhrase } from "@/lib/day-copy";
+import { DAY_CARD_COPY, SHARE_COPY, lastTendedPhrase, starsPhrase } from "@/lib/day-copy";
 
 export interface DayInfoCardProps {
   row: RepoRow | undefined;
@@ -53,6 +54,8 @@ function CardModal({
   const closeRef = useRef<HTMLButtonElement>(null);
   const onCloseRef = useRef(onClose);
   const openerHolder = useRef<HTMLElement | null>(null);
+  const shareRef = useRef<HTMLButtonElement>(null);
+  const [shareOpen, setShareOpen] = useState(false);
 
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -150,7 +153,7 @@ function CardModal({
               type="button"
               onClick={onClose}
               aria-label={DAY_CARD_COPY.close}
-              className="day-chrome-btn day-info-close cursor-pointer rounded-md border px-2 py-1 outline-none"
+              className="day-info-close inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center"
             >
               <span aria-hidden="true">×</span>
             </button>
@@ -161,14 +164,33 @@ function CardModal({
             <li data-testid="day-info-tended">{lastTendedPhrase(daysQuiet)}</li>
             <li data-testid="day-info-stars">{starsPhrase(row.stargazerCount)}</li>
           </ul>
-          <a
-            href={href}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="day-chrome-btn mt-4 inline-block rounded-md border px-3 py-2 text-sm"
-          >
-            {DAY_CARD_COPY.openOnGitHub}
-          </a>
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <a
+              href={href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="day-chrome-btn inline-block rounded-md border px-3 py-2 text-sm"
+            >
+              {DAY_CARD_COPY.openOnGitHub}
+            </a>
+            <button
+              ref={shareRef}
+              type="button"
+              data-testid="day-info-share"
+              onClick={() => setShareOpen(true)}
+              className="day-chrome-btn inline-flex min-h-11 cursor-pointer items-center rounded-md border px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-day-candle-ring focus-visible:ring-offset-2 focus-visible:ring-offset-day-parchment"
+            >
+              {SHARE_COPY.cardEntry}
+            </button>
+          </div>
+          {shareOpen && (
+            <RepoBadgeDialog
+              owner={owner}
+              repo={row.name}
+              openerRef={shareRef}
+              onClose={() => setShareOpen(false)}
+            />
+          )}
           <p className="mt-4 text-xs italic" data-testid="day-info-hint">
             {DAY_CARD_COPY.hint}
           </p>

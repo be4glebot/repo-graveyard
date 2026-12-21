@@ -11,6 +11,7 @@ vi.mock("@/lib/github", () => ({ createGithubTransport: vi.fn(() => ({})) }));
 vi.mock("@/lib/llm", () => ({ createLlmClient: vi.fn(() => null) }));
 vi.mock("@/lib/ratelimit", () => ({
   clientIp: vi.fn(() => "203.0.113.9"),
+  requestIp: vi.fn(() => "203.0.113.9"),
   createRateLimiter: vi.fn(() => ({})),
 }));
 vi.mock("@/lib/ratelimit-store", () => ({

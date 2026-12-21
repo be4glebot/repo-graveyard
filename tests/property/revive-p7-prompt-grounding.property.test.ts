@@ -1,9 +1,9 @@
-// Feature: revive-in-kiro, Property 7: The prompt is grounded and carries no foreign model text
+// Feature: revive with Claude Code, Property 7: The prompt is grounded and carries no foreign model text
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import {
-  buildKiroPrompt,
+  buildClaudePrompt,
   DATA_NOTICE,
   sanitiseInline,
   slugify,
@@ -28,17 +28,15 @@ describe("Property 7: The prompt is grounded and carries no foreign model text",
       fc.property(fc.oneof(validSeanceResult, hostileResult), facts, (base, f) => {
         const result = withMarkers(base, PREFIX);
         const m = markersFor(result, PREFIX);
-        const prompt = buildKiroPrompt(result, f);
+        const prompt = buildClaudePrompt(result, f);
 
         // Begins with the read-first instruction, including the stop-and-ask fallback.
         expect(prompt.startsWith("Read REVIVAL.md in the repository root first.")).toBe(true);
         expect(prompt.split("\n")[0]).toContain("stop and ask me");
 
-        // Names the spec and asks for EARS requirements, design and tasks.
-        expect(prompt).toContain(`revive-${slugify(f.repo)}`);
-        expect(prompt).toContain("EARS");
-        expect(prompt).toContain("design");
-        expect(prompt).toContain("tasks");
+        // Names the plan file and asks Claude Code to plan before editing.
+        expect(prompt).toContain(`docs/revive-${slugify(f.repo)}.md`);
+        expect(prompt).toContain("wait for my go-ahead");
 
         // Data_Notice present, sanitised First step present.
         expect(prompt).toContain(DATA_NOTICE);

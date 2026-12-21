@@ -1,5 +1,5 @@
 /**
- * Shared external link (Req 9.4, 9.5).
+ * Shared external link.
  *
  * Opens in a new tab with `rel="noopener noreferrer"`, shows a trailing "↗"
  * marker, and announces "(opens in a new tab)" to assistive tech through a

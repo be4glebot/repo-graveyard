@@ -3,15 +3,13 @@
  *
  * This module is CLIENT ONLY. It must NOT import `server-only`, and it must
  * never be imported from a server module — an ESLint `no-restricted-imports`
- * rule enforces that boundary mechanically (Req 6.7).
+ * rule enforces that boundary mechanically.
  *
  * Every storage access is wrapped in try/catch so that a missing or throwing
  * `localStorage` (private mode, disabled storage, quota errors) can never crash
  * the application. Reads validate the stored JSON with a zod schema; anything
  * malformed yields an empty map. A missing/empty username yields an empty map
  * on read and is a no-op on write.
- *
- * Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7
  */
 
 import { z } from "zod";
@@ -119,6 +117,6 @@ export function writeOverride(
   try {
     store.setItem(overridesKey(username), JSON.stringify(next));
   } catch {
-    // Quota or serialization errors are silently discarded (Req 6.5).
+    // Quota or serialization errors are silently discarded.
   }
 }

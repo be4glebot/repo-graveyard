@@ -4,7 +4,7 @@
  * Draws the night-sky gradient from the `--color-night-sky*` tokens and a
  * field of small twinkling dots over it. The sky sits at the very back of the
  * Scene, behind the backdrop plates, and is the base `WHEN the Scene renders`
- * layer the moon and backdrop composite over (Req 3.1 context).
+ * layer the moon and backdrop composite over.
  *
  * Hydration safety: the star positions are computed from a fixed seed with a
  * small deterministic pseudo-random generator (the same approach as
@@ -15,8 +15,6 @@
  *
  * This component is purely presentational: no state, no clock, no I/O. Colors
  * come from `@theme` tokens; no hardcoded hex appears here.
- *
- * Requirements: 3.1
  */
 
 "use client";

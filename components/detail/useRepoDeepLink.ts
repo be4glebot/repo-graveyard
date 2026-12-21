@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Deep-link controller for the detail panel's `?repo=` parameter (Req 8.1-8.7).
+ * Deep-link controller for the detail panel's `?repo=` parameter.
  *
  * Client-only History API manipulation: no Next router, no server re-render,
  * so `renderedAt`/rows stay frozen. The initial URL is read in a mount effect
@@ -30,12 +30,12 @@ export interface UseRepoDeepLinkParams {
 }
 
 export interface RepoDeepLink {
-  /** In-page open: pushes `?repo=<name>` (Req 8.1). */
+  /** In-page open: pushes `?repo=<name>`. */
   open: (name: string) => void;
-  /** In-page close: history.back() or replaceState strip (Req 8.3, 8.4). */
+  /** In-page close: history.back() or replaceState strip. */
   close: () => void;
   /**
-   * Call from the shared popstate listener (Req 8.5). Returns `true` when the
+   * Call from the shared popstate listener. Returns `true` when the
    * traversal was a panel open/close (only `?repo=` changed), so the caller
    * can leave the place view untouched.
    */
@@ -67,8 +67,8 @@ export function useRepoDeepLink({
     closeStateRef.current = onCloseState;
   });
 
-  // Initial load: open a matching `?repo=` without pushing history (Req 8.2);
-  // no match leaves everything closed (Req 8.7).
+  // Initial load: open a matching `?repo=` without pushing history;
+  // no match leaves everything closed.
   useEffect(() => {
     if (typeof window === "undefined") return;
     const param = new URLSearchParams(window.location.search).get("repo");
@@ -140,7 +140,7 @@ export function useRepoDeepLink({
       return !wasOpen;
     }
     if (wasOpen) {
-      // Back while open closes the panel (never a no-op, Req 8.5). The panel
+      // Back while open closes the panel. The panel
       // is modal, so the entry behind it is the same place view.
       pushedRef.current = false;
       openRef.current = false;

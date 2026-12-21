@@ -17,29 +17,29 @@
  *   - `view: "map" | PlaceId` — the two-level navigation state: the estate map
  *     or one of the four places. Resolved ONCE from the server-provided `?at=`
  *     and the deep-linked `[repo]` via `resolveInitialView` (precedence: a valid
- *     `?at=` wins, else the deep-linked repo's place, else the map — Req
- *     11.1–11.4), then driven only by client interactions and the browser
- *     back/forward `popstate` listener (Req 10.1–10.8). Navigation is entirely
+ *     `?at=` wins, else the deep-linked repo's place, else the map)
+ *     , then driven only by client interactions and the browser
+ *     back/forward `popstate` listener. Navigation is entirely
  *     client-side: `onEnterPlace`/`onReturn` call `window.history.pushState`
  *     directly (not the Next router), so there is no server re-run, no refetch,
  *     no new `renderedAt`, and no state reset.
  *   - `plotIndex: number` / `activeFilter: PlaceFilter` — the current plot page
  *     and decay/risen filter inside a place. Both survive map↔place navigation
- *     (Req 10.7); `plotIndex` is clamped into `0..plots.length-1` before render
- *     (Req 8.3).
+ *; `plotIndex` is clamped into `0..plots.length-1` before render
+ *.
  *   - `selected: string | null` — the single selected creature's repo name.
  *     Resolved once together with `view` via `resolveInitialView` for
- *     case-insensitive deep-link pre-selection (Req 1.2/1.3); set by a creature
+ *     case-insensitive deep-link pre-selection; set by a creature
  *     activation or the turning-soon notice; single-select, so choosing another
- *     replaces the previous (Req 9.6, 7.9). The resolver runs against the
+ *     replaces the previous. The resolver runs against the
  *     FIRST-render rows so first paint is hydration-stable.
  *   - `reducedMotion: boolean` — defaults to `true` on the server so there is no
  *     motion flash before hydration, then tracks the live
- *     `prefers-reduced-motion` media query via a mount effect (Req 2.6).
+ *     `prefers-reduced-motion` media query via a mount effect.
  *   - `lightsOn: boolean` — defaults to `false`; when `true` the readable
- *     Lights-on table is shown instead of the scene (Req 10.1, 10.6).
+ *     Lights-on table is shown instead of the scene.
  *   - `soundOn: boolean` — defaults to `false`; display-only, loads/plays no
- *     audio (Req 13.1, 13.2, 13.3).
+ *     audio.
  *   - overrides — LIVE routes read the per-device overrides from
  *     `lib/overrides.ts` in a mount effect, exactly as `GraveyardView` does
  *     (empty on first paint for hydration safety). ESTATE uses the in-memory
@@ -56,12 +56,12 @@
  * ## Lights-on presentation
  *
  * The Header's Lights-on toggle lives inside `Scene`. When `lightsOn` is `true`
- * this component renders the `LightsOnTable` **instead of** the scene (Req 10.1)
+ * this component renders the `LightsOnTable` **instead of** the scene
  * — the scene's parallax/atmosphere/motion/whispers are gone entirely, which is
  * exactly the "lights on" readable register. Because the table itself carries no
  * toggle, SceneView draws a thin control bar above it holding the same Lights-on
  * `Toggle`, so the reader can turn the lights back off and return to the scene
- * showing the same data (Req 10.6). The sound toggle rides the same bar for
+ * showing the same data. The sound toggle rides the same bar for
  * parity. This keeps `Scene` and `LightsOnTable` cleanly mutually exclusive
  * rather than stacking overlays with fragile z-order.
  *
@@ -69,7 +69,6 @@
  * client-only and this is a client component; the `no-restricted-imports` rule
  * only blocks SERVER modules from importing it (mirrors `GraveyardView`).
  *
- * Requirements: 1.2, 1.3, 6.9, 7.8, 8.2, 8.3, 10.1, 10.2, 10.3, 10.4, 10.5,
  * 10.6, 10.7, 10.8, 13.1, 13.2, 13.3
  */
 
@@ -89,7 +88,7 @@ import ThemeTransition, {
   useThemeTransition,
 } from "@/components/scene/ThemeTransition";
 import PlaceView, { type RevealRequest } from "@/components/scene/PlaceView";
-import { TravelRunner } from "@/components/scene/TravelTransition";
+import { TravelStage } from "@/components/scene/TravelTransition";
 import HoverCardLayer from "@/components/detail/HoverCardLayer";
 import DetailPanel from "@/components/detail/DetailPanel";
 import DayInfoCard from "@/components/detail/DayInfoCard";
@@ -152,7 +151,7 @@ export interface SceneViewProps {
   initialRepo?: string;
   /**
    * The raw `?at=` query value forwarded by the server page **for the initial
-   * render only** (Req 10.4). It is validated through the pure `parsePlaceId`
+   * render only**. It is validated through the pure `parsePlaceId`
    * and, together with `initialRepo`, resolves the initial `view`/`selected`
    * once via `resolveInitialView`. After hydration the view is pure client
    * state driven by `onEnterPlace`/`onReturn` and the `popstate` listener; this
@@ -191,7 +190,7 @@ export default function SceneView({
 
   const isEstate = mode === "estate";
 
-  // --- Validation precedes classification (Req 1.8) -------------------------
+  // --- Validation precedes classification -------------------------
   // FIRST pipeline stage: validate every record into a `RepoRow`, skipping (and
   // warning on) invalid ones. Only repos that produced a valid row flow into
   // classification (`buildRows`) and the other derivations, so a skipped repo
@@ -217,7 +216,7 @@ export default function SceneView({
   // LIVE: start with an empty override map so the client's first paint matches
   // the server HTML exactly (the server has no localStorage). A mount effect
   // swaps in the stored overrides. ESTATE: overrides are the fixed, in-memory
-  // `estateOverrides`; localStorage is never read or written (Req 12.x).
+  // `estateOverrides`; localStorage is never read or written.
   const [liveOverrides, setLiveOverrides] = useState<OverrideMap>({});
 
   useEffect(() => {
@@ -248,11 +247,11 @@ export default function SceneView({
   // The initial `view` and `selected` are resolved together, once, from the
   // server-provided `?at=` and the deep-linked `[repo]`, against the FIRST-render
   // rows (lazy initializer) so the deep link resolves against hydration-stable
-  // markup. Precedence (Req 11.1–11.4): a valid `?at=` place wins, else the
+  // markup. Precedence: a valid `?at=` place wins, else the
   // place containing the deep-linked repo, else the map. `renderedAt` is read
   // once by the server and never changes, and neither `at` nor `initialRepo` is
   // consulted again after this first render — all later navigation is pure
-  // client state (Req 10.4, 10.7).
+  // client state.
   const [initialView] = useState(() =>
     resolveInitialView(initialRows, at, initialRepo),
   );
@@ -263,7 +262,7 @@ export default function SceneView({
   const [view, setView] = useState<"map" | PlaceId>(initialView.view);
 
   // Single-select: activating a creature or the turning-soon notice replaces the
-  // previous selection (Req 9.6, 7.9).
+  // previous selection.
   const [selected, setSelected] = useState<string | null>(
     initialView.selected,
   );
@@ -275,7 +274,7 @@ export default function SceneView({
   // Filled by `SceneHoverBridge` so close handlers can reach the hover actions.
   const hoverActionsRef = useRef<HoverCardActions | null>(null);
 
-  // State-only open/close; history is handled by `useRepoDeepLink` (Req 8).
+  // State-only open/close; history is handled by `useRepoDeepLink`.
   const openPanelState = useCallback((name: string): void => {
     setSelected(name);
     setPanelOpen(true);
@@ -325,8 +324,7 @@ export default function SceneView({
 
   // --- Place navigation state ----------------------------------------------
   // The 0-based plot index within the current place and the active decay/risen
-  // filter. Both are client-only and survive map↔place navigation (they are not
-  // reset on `onEnterPlace`/`onReturn`, Req 10.7). The wider `PlaceFilter` type
+  // filter. Both are client-only and survive map↔place navigation. The wider `PlaceFilter` type
   // ("all" | decay word | "risen") covers every place; non-gate places use only
   // "all" and their own decay words.
   const [plotIndex, setPlotIndex] = useState<number>(0);
@@ -334,7 +332,7 @@ export default function SceneView({
 
   // --- Reduced motion ------------------------------------------------------
   // Default `true` on the server to avoid a motion flash before hydration, then
-  // track the live preference via a matchMedia listener (Req 2.6).
+  // track the live preference via a matchMedia listener.
   const [reducedMotion, setReducedMotion] = useState<boolean>(true);
 
   useEffect(() => {
@@ -356,7 +354,7 @@ export default function SceneView({
   // --- Client-only history navigation --------------------------------------
   // Entering or leaving a place updates the URL with the browser History API
   // directly (NOT the Next router), so there is no server re-run, no refetch,
-  // no new `renderedAt`, and no state reset (Req 10.5–10.7). `pushState` adds a
+  // no new `renderedAt`, and no state reset. `pushState` adds a
   // history entry so each place is shareable and back/forward works. All calls
   // are guarded for `typeof window` so they are inert during SSR.
 
@@ -366,7 +364,7 @@ export default function SceneView({
   // the view we are leaving (`from`), the view we are entering (`to`), the
   // `place` whose centre is the zoom origin, and the pull `direction`. CRUCIAL
   // (visual fix r3 travel): the committed nav `view` is NOT flipped on click \u2014
-  // the source view stays mounted and zooms; the `TravelRunner` reports the CUT
+  // the source view stays mounted and zooms; the `TravelStage` reports the CUT
   // (under the fog) via `onCutTravel`, and only THEN is `view` switched to the
   // destination. `onTravelDone` clears the travel and moves arrival focus. The
   // URL is pushed immediately on click so the place stays shareable.
@@ -378,14 +376,14 @@ export default function SceneView({
   } | null>(null);
 
   // Remembers the place link the user travelled FROM so returning to the map can
-  // move focus back to it (fallback: the map heading, Req 13.7).
+  // move focus back to it.
   const originPlaceRef = useRef<PlaceId | null>(null);
 
   /**
    * Enter a place from the map: push one history entry carrying `?at=place`
-   * (shareable immediately, Req 10.5), then start the inward "pulled in" travel.
+   *, then start the inward "pulled in" travel.
    * `view` is left on the map so the REAL map zooms; it is switched to the place
-   * at the cut (`onCutTravel`). Interactive state is left intact (Req 10.7).
+   * at the cut (`onCutTravel`). Interactive state is left intact.
    */
   const onEnterPlace = useCallback((place: PlaceId): void => {
     if (typeof window !== "undefined") {
@@ -397,7 +395,7 @@ export default function SceneView({
   }, []);
 
   /**
-   * The CUT: fired by `TravelRunner` while the fog fully covers the screen.
+   * The CUT: fired by `TravelStage` while the fog fully covers the screen.
    * Commits the mounted view switch to the travel destination, so the REAL
    * destination view mounts and animates in for the second half.
    */
@@ -413,7 +411,7 @@ export default function SceneView({
   /**
    * End of travel (or a skip): clear the transition and move arrival focus \u2014 to
    * the place heading on an INWARD travel, or back to the originating place link
-   * (fallback: the map heading) on an OUTWARD one (Req 13.3/13.5/13.7). Focus is
+   * (fallback: the map heading) on an OUTWARD one. Focus is
    * deferred to the next frame so the destination view has rendered.
    */
   const onTravelDone = useCallback((): void => {
@@ -445,11 +443,11 @@ export default function SceneView({
   }, []);
 
   /**
-   * Return to the map: push one history entry whose URL omits `at` (Req 10.6),
+   * Return to the map: push one history entry whose URL omits `at`,
    * then start the REVERSE "pulled out" travel from the current place back to the
    * map (visual fix r3 #4). `view` stays on the place so the REAL place zooms
    * out; it switches to the map at the cut. Interactive state is not reset
-   * (Req 10.7); arrival focus is handled by `onTravelDone`.
+   *; arrival focus is handled by `onTravelDone`.
    */
   const onReturn = useCallback((): void => {
     if (typeof window !== "undefined") {
@@ -464,7 +462,7 @@ export default function SceneView({
 
   // Back/forward: resolve the view purely on the client from the popstate event's
   // history state, falling back to the current URL's `at` parameter, then the
-  // map (Req 10.8). No server re-run, no refetch; `renderedAt`/`rows` stay frozen.
+  // map. No server re-run, no refetch; `renderedAt`/`rows` stay frozen.
   useEffect(() => {
     if (typeof window === "undefined") {
       return;
@@ -476,7 +474,7 @@ export default function SceneView({
       const fromUrl = parsePlaceId(
         new URLSearchParams(window.location.search).get("at") ?? undefined,
       );
-      // Back/forward also syncs the detail panel with `?repo=` (Req 8.5). A
+      // Back/forward also syncs the detail panel with `?repo=`. A
       // panel-only traversal leaves the place view as it is.
       if (handleRepoPopState()) {
         return;
@@ -491,17 +489,17 @@ export default function SceneView({
 
   /**
    * Turning-soon "Go to it": jump straight to the turning-soon ghost inside The
-   * Restless Sky (estate-map Req 12.1–12.5). `pickTurningSoon` always names a
+   * Restless Sky. `pickTurningSoon` always names a
    * `ghost`, whose place is `sky`, so the ghost is guaranteed to be a sky row.
    *
    * The jump mirrors the design's algorithm exactly: order the sky rows with
    * `orderForPlace("sky", skyRows)`, paginate them, and find the plot that
    * contains the named ghost (`plots.findIndex(plot => plot.some(r => r.name ===
-   * name))`). It then selects the ghost (Req 12.3), moves to that plot (Req
-   * 12.4), clears the active filter to "all" so the ghost is not filtered out
-   * (Req 12.5), and finally reuses `onEnterPlace("sky")` so the sky place opens
-   * via the same client-only `pushState` + travel as a normal place entry (Req
-   * 12.2). The state setters are called before `onEnterPlace` so React commits
+   * name))`). It then selects the ghost, moves to that plot
+   * clears the active filter to "all" so the ghost is not filtered out
+   * and finally reuses `onEnterPlace("sky")` so the sky place opens
+   * via the same client-only `pushState` + travel as a normal place entry
+   * . The state setters are called before `onEnterPlace` so React commits
    * them together with the view change in a single batch; `plotIndex` falls
    * back to 0 if the name is somehow absent (findIndex returns -1) so the clamp
    * never sees a negative index.
@@ -542,8 +540,6 @@ export default function SceneView({
     setPrevTheme(theme);
     if (theme === "night" && panelOpen) setPanelOpen(false);
   }
-  // Display-only; flipping it loads/plays no audio (Req 13.1/13.2/13.3).
-  const [soundOn, setSoundOn] = useState<boolean>(false);
 
   // --- Clock-dependent derivations (pure, from the current rows + repos) ---
   const turningSoon = pickTurningSoon(repos, rows, renderedAt);
@@ -556,7 +552,7 @@ export default function SceneView({
   // qualifies. Whispers are a map-only, estate-wide effect.
   const whispers = composeWhispers(rows, repos, renderedAt, theme);
 
-  // --- Plot-index clamp (Req 8.3) ------------------------------------------
+  // --- Plot-index clamp ------------------------------------------
   // While viewing a place, the current plot must be a valid index into that
   // place's plots. We derive the place's plots from the pure view-model
   // (`placeOf`-filtered rows → `orderForPlace` → `paginate`) and clamp
@@ -574,14 +570,14 @@ export default function SceneView({
   const plotCount = plots.length;
   const clampedPlotIndex = Math.min(Math.max(0, plotIndex), plotCount - 1);
 
-  // --- Map / place render switch (Req 1.1, 10.1, 10.2, 11.1) ---------------
+  // --- Map / place render switch ---------------
   //
   // `renderSceneView` builds the REAL map or place view for a view identity,
   // threading an optional `travel` hint so a view can fade its own sub-parts
   // during a transition (the map fades its NON-target place links; the place
   // fades its chrome in last) and pause its pointer parallax. `SceneView`
   // renders this directly when idle, or hands the `from`/`to` views to
-  // `TravelRunner` (which wraps the mounted one in the zoom `travel-stage`).
+  // `TravelStage` (which wraps the mounted one in the zoom `travel-stage`).
   const renderSceneView = (
     which: "map" | PlaceId,
     travelHint?: { active: boolean; targetPlace: PlaceId },
@@ -669,7 +665,7 @@ export default function SceneView({
       className="relative min-h-dvh w-full"
     >
       {/* Header chrome (frontmost), carrying the username badge, the summary,
-          and the Lights-on / Sound toggles (Req 15 chrome; Req 10.6 toggle).
+          and the Lights-on / Sound toggles.
           Occupies the fixed `--site-header-h` band at the top; the place chrome
           offsets itself below this band so the two never overlap (visual fix 2C). */}
       <div
@@ -683,32 +679,35 @@ export default function SceneView({
           lightsOn={lightsOn}
           onLightsOnChange={onLightsOnChange}
           lightsDisabled={themeTransition.transitioning}
-          soundOn={soundOn}
-          onSoundChange={setSoundOn}
+          wordmarkPhase={
+            themeTransition.plan
+              ? { plan: themeTransition.plan, stage: themeTransition.stage }
+              : null
+          }
         />
       </div>
 
-      {travel === null ? (
-        renderSceneView(view)
-      ) : (
-        <TravelRunner
-          key={`${travel.direction}-${travel.place}`}
-          place={travel.place}
-          direction={travel.direction}
-          reducedMotion={reducedMotion}
-          theme={theme}
-          from={renderSceneView(travel.from, {
-            active: true,
-            targetPlace: travel.place,
-          })}
-          to={renderSceneView(travel.to, {
-            active: true,
-            targetPlace: travel.place,
-          })}
-          onCut={onCutTravel}
-          onDone={onTravelDone}
-        />
-      )}
+      {/* Always mounted, so the destination view is not remounted when a
+          travel ends. */}
+      <TravelStage
+        travel={travel}
+        reducedMotion={reducedMotion}
+        theme={theme}
+        view={view}
+        idle={travel === null ? renderSceneView(view) : null}
+        from={
+          travel
+            ? renderSceneView(travel.from, { active: true, targetPlace: travel.place })
+            : null
+        }
+        to={
+          travel
+            ? renderSceneView(travel.to, { active: true, targetPlace: travel.place })
+            : null
+        }
+        onCut={onCutTravel}
+        onDone={onTravelDone}
+      />
 
       {/* Footer chrome (plaque left, legend right) above the view. It sits
           OUTSIDE the travel stage so it — like the site header / toggles — stays
@@ -731,7 +730,7 @@ export default function SceneView({
       renderedAt={renderedAt}
       isFixture={mode === "estate"}
     />
-    {/* Day is a read-only viewer: the full DetailPanel (séance, Kiro export,
+    {/* Day is a read-only viewer: the full DetailPanel (séance, Claude Code export,
         badges, revive/seal/ritual/override controls) is night-only. Selection
         plumbing (`selected`, `panelOpen`, deep link) stays intact. In day a
         simple info card opens instead. */}

@@ -3,8 +3,6 @@
  * Server only. `@upstash/redis` is imported lazily and no new dependency is
  * added. Returns `null` when Redis is not configured (limiter then uses its
  * in-memory fallback).
- *
- * Requirements: 8.11, 8.12
  */
 
 import "server-only";

@@ -9,8 +9,6 @@
  * renders the coffin art through the shell, which still owns the focusable
  * button, accessible name, and selection. The hover/focus lean + glow the shell
  * applies on interaction is the only motion a coffin shows.
- *
- * Requirements: 6.1
  */
 
 import Creature, { type CreatureProps } from "./Creature";

@@ -1,8 +1,6 @@
 /**
  * Dev-only review harness route: `/dev/review?place=&case=&reduced=`.
  * Returns 404 in production. `searchParams` is a Promise in Next 16.
- *
- * Requirements: 20.1, 20.2, 17.1
  */
 
 import { notFound } from "next/navigation";

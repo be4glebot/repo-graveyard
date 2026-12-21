@@ -6,8 +6,6 @@
  * body or the response body. Failures carry a safe `category` (plus the HTTP
  * status and Anthropic's error `type` when present) so the service can log a
  * diagnostic line without any prompt, key or model text.
- *
- * Requirements: 4.15, 8.12, 19.1, 19.7, 19.8
  */
 
 import "server-only";

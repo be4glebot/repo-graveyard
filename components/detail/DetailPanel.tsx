@@ -206,9 +206,9 @@ function PanelModal({
       <div
         data-testid="detail-overlay"
         onClick={onClose}
-        className="absolute inset-0 bg-night-sky"
+        className="absolute inset-0 bg-ink backdrop-blur-[2px]"
         style={{
-          opacity: shown ? 0.45 : 0,
+          opacity: shown ? 0.55 : 0,
           transition: `opacity ${duration} ease-out`,
         }}
       />
@@ -217,13 +217,13 @@ function PanelModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby={headingId}
-        className="absolute overflow-y-auto bg-night-800 text-moon-100 max-[767px]:inset-0 max-[767px]:h-dvh max-[767px]:w-full max-[767px]:overscroll-contain max-[767px]:rounded-none min-[768px]:right-0 min-[768px]:top-0 min-[768px]:h-full min-[768px]:w-[420px] min-[768px]:max-w-full"
+        className="detail-sheet absolute overflow-y-auto text-bone max-[767px]:inset-0 max-[767px]:h-dvh max-[767px]:w-full max-[767px]:overscroll-contain min-[768px]:right-0 min-[768px]:top-0 min-[768px]:h-full min-[768px]:w-[440px] min-[768px]:max-w-full"
         style={{
           opacity: shown ? 1 : 0,
           transform: shown ? "none" : hidden,
           transition: reduced
             ? `opacity ${duration} ease-out`
-            : `opacity ${duration} ease-out, transform ${duration} ease-out`,
+            : `opacity ${duration} ease-out, transform ${shown ? "320ms" : "180ms"} ${shown ? "cubic-bezier(0.16, 1, 0.3, 1)" : "ease-in"}`,
         }}
       >
         <SeanceProvider
@@ -235,21 +235,25 @@ function PanelModal({
           reduced={reduced}
         >
           {/* Header sits above the ritual layer (z-10) so Close stays usable. */}
-          <div className="relative z-20 flex items-start justify-between gap-3 p-4 max-[767px]:sticky max-[767px]:top-0 max-[767px]:items-center max-[767px]:bg-night-800">
-            <h2
-              id={headingId}
-              className="font-heading text-xl uppercase tracking-[2px]"
-            >
-              {row.name}
-            </h2>
+          <div className="detail-head">
+            <div className="min-w-0">
+              <p className="ui-eyebrow">
+                {owner}
+              </p>
+              <h2 id={headingId} className="detail-title">
+                {row.name}
+              </h2>
+            </div>
             <button
               ref={closeRef}
               type="button"
               onClick={onClose}
               aria-label="Close record"
-              className="cursor-pointer rounded-md max-[767px]:inline-flex max-[767px]:min-h-11 max-[767px]:min-w-11 max-[767px]:items-center max-[767px]:justify-center border border-candle-400 px-2 py-1 outline-none focus-visible:ring-2 focus-visible:ring-candle-400"
+              className="ui-btn ui-btn-ghost h-9 w-9 shrink-0 p-0"
             >
-              <span aria-hidden="true">×</span>
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
             </button>
           </div>
           <Portrait
@@ -280,12 +284,18 @@ function PanelModal({
 /** Single fixed fallback for languages with no defined color. */
 const FALLBACK_LANGUAGE_COLOR = "var(--color-scene-fg-faint)";
 
-const PILL =
-  "inline-block rounded-full border border-iron-border px-2.5 py-0.5 font-fact text-[11px] lowercase tracking-wide text-moon-100";
+const PILL = "ui-chip";
+
+const STATE_COLOR: Record<string, string> = {
+  ghost: "var(--color-spectral)",
+  risen: "var(--color-candle)",
+  zombie: "var(--color-moss)",
+  tombstone: "var(--color-bone)",
+  coffin: "var(--color-ash)",
+};
 
 /** Section heading, matching the AI region heading and Seance.dc.html. */
-const SECTION_HEADING =
-  "m-0 mb-3 font-heading text-[13px] uppercase tracking-[2px] text-moon-300";
+const SECTION_HEADING = "ui-eyebrow mb-3";
 
 function count(n: number): number {
   return Number.isFinite(n) ? Math.max(0, Math.trunc(n)) : 0;
@@ -355,12 +365,13 @@ function PanelContent({
   const domain = showHomepage ? homepageDomain(row.homepageUrl) : null;
 
   return (
-    <div className="px-4 pb-6">
+    <div className="px-6 pb-8">
       <div data-ritual-dim={ritual ? "" : undefined}>
-        <p className="font-fact text-xs text-plaque-sub">{owner}</p>
-
-        <div className="mt-3 flex flex-wrap gap-2">
-          <span className={PILL}>{classification.state}</span>
+        <div className="flex flex-wrap justify-center gap-2">
+          <span className={PILL} style={{ color: STATE_COLOR[classification.state] }}>
+            <span aria-hidden="true" className="ui-dot" />
+            <span className="text-bone">{classification.state}</span>
+          </span>
           <span className={PILL}>
             {decayWord(classification.state, classification.decayLevel)}
           </span>
@@ -368,11 +379,11 @@ function PanelContent({
           {row.isFork && <span className={PILL}>Fork</span>}
         </div>
 
-        <p className="mt-4 font-narrative text-sm italic leading-snug">
+        <p className="mt-5 text-center font-narrative text-lg italic leading-snug text-bone">
           {explanation}
         </p>
 
-        <p className="mt-4 text-sm leading-snug">
+        <p className="mt-4 text-[0.9375rem] leading-relaxed text-ash">
           {description ?? "No epitaph was written."}
         </p>
 
@@ -386,26 +397,26 @@ function PanelContent({
           </ul>
         )}
 
-        <section aria-label="From GitHub" className="mt-6">
+        <section aria-label="From GitHub" className="mt-7 border-t border-hairline pt-6">
           <h3 className={SECTION_HEADING}>From GitHub</h3>
 
-          <dl className="grid grid-cols-3 gap-2 font-fact text-xs">
+          <dl className="detail-stats">
             <div>
-              <dt className="text-plaque-sub">Stars</dt>
+              <dt>Stars</dt>
               <dd>{count(row.stargazerCount)}</dd>
             </div>
             <div>
-              <dt className="text-plaque-sub">Forks</dt>
+              <dt>Forks</dt>
               <dd>{count(row.forkCount)}</dd>
             </div>
             <div>
-              <dt className="text-plaque-sub">Open issues</dt>
+              <dt>Open issues</dt>
               <dd>{count(row.openIssueCount)}</dd>
             </div>
           </dl>
 
           {language && (
-            <p className="mt-3 inline-flex items-center gap-1.5 font-fact text-xs">
+            <p className="mt-4 inline-flex items-center gap-2 font-ui text-sm text-bone">
               <span
                 aria-hidden="true"
                 data-testid="language-dot"
@@ -416,28 +427,32 @@ function PanelContent({
             </p>
           )}
 
-          <p className="mt-3 font-fact text-xs text-plaque-sub">
-            Created {relativeDate(row.createdAt, renderedAt)}
-          </p>
-          <p className="font-fact text-xs text-plaque-sub">
-            Last push {relativeDate(row.pushedAt, renderedAt)}
-          </p>
+          <dl className="detail-dates">
+            <div>
+              <dt>Created</dt>
+              <dd>{relativeDate(row.createdAt, renderedAt)}</dd>
+            </div>
+            <div>
+              <dt>Last push</dt>
+              <dd>{relativeDate(row.pushedAt, renderedAt)}</dd>
+            </div>
+          </dl>
 
-          <div className="mt-5 flex flex-col gap-2 text-sm">
+          <div className="mt-5 flex flex-wrap items-center gap-2 text-sm">
             {isFixture ? (
-              <p className="font-fact text-xs italic text-plaque-sub">
-                Sample repository
+              <p className="font-ui text-xs text-dust">
+                Sample repository, not on GitHub
               </p>
             ) : (
               <ExternalLink
                 href={buildGitHubUrl(owner, row.name)}
-                className="inline-block self-start rounded-md border border-candle-400 px-3 py-1.5 text-candle-400"
+                className="ui-btn"
               >
                 Open on GitHub
               </ExternalLink>
             )}
             {domain && row.homepageUrl && (
-              <ExternalLink href={row.homepageUrl} className="self-start">
+              <ExternalLink href={row.homepageUrl} className="ui-btn ui-btn-ghost">
                 {domain}
               </ExternalLink>
             )}
@@ -447,7 +462,7 @@ function PanelContent({
         <section
           aria-label="Actions"
           data-slot="actions"
-          className="mt-6 flex flex-col gap-2"
+          className="mt-7 flex flex-col gap-2 border-t border-hairline pt-6"
         >
           <SeanceButton />
           {!isFixture && (
@@ -457,7 +472,7 @@ function PanelContent({
                 type="button"
                 onClick={() => setBadgeOpen(true)}
                 title="Put a small live picture of this repo in your GitHub README"
-                className="seance-focus h-9 cursor-pointer self-start rounded-sm border border-candle-400 px-2 text-xs text-candle-400 hover:bg-night-900 motion-safe:transition-colors"
+                className="ui-btn ui-btn-ghost self-start"
               >
                 Share this repo
               </button>
@@ -483,6 +498,8 @@ function PanelContent({
           reduced={reduced}
           onRitualChange={onRitualChange}
           escapeClaimRef={escapeClaimRef}
+          facts={facts}
+          renderedAt={renderedAt}
         />
       </div>
     </div>

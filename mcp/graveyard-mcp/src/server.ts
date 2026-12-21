@@ -88,7 +88,7 @@ const TOOLS: readonly ToolDef[] = [
   },
   {
     name: "get_revival_brief",
-    description: `Produce a REVIVAL.md brief and a Kiro prompt for a repository whose séance verdict is revive. ${AI_SENTENCE} ${DATA_SENTENCE}`,
+    description: `Produce a REVIVAL.md brief and a Claude Code prompt for a repository whose séance verdict is revive. ${AI_SENTENCE} ${DATA_SENTENCE}`,
     inputSchema: OWNER_AND_REPO,
     annotations: { readOnlyHint: true },
   },

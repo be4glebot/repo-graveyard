@@ -8,7 +8,7 @@
  * the clock, loading data) into its own streaming boundary, so the surrounding
  * shell can render immediately while the data loads.
  *
- * Clock discipline (Req 8.6): `renderedAt` is read exactly once, and only AFTER
+ * Clock discipline: `renderedAt` is read exactly once, and only AFTER
  * `await params`. A single server-captured timestamp is threaded into
  * `SceneView` (as `now`) and used to build the initial, no-override rows, so
  * the client's first paint classifies against the same instant and hydration
@@ -18,7 +18,7 @@
  * the unstable clock read is allowed under Cache Components.
  *
  * On a failed load we render `SceneErrorState` inside the darkened scene frame,
- * keyed by `LoadError["kind"]` — never a partial scene (Req 1.5). For the
+ * keyed by `LoadError["kind"]` (including `network`) — never a partial scene. For the
  * `rate-limited` case we derive `resetInMinutes` from the error's `resetAt`
  * relative to `renderedAt` (whole minutes until reset, floored at 0) when a
  * reset time is known, and omit it otherwise so the countdown clause is dropped.
@@ -31,14 +31,14 @@
  *
  * The scene is full-bleed, so this page's wrapper lets the scene fill the
  * viewport rather than centering a narrow column (the old list layout).
- *
- * Requirements: 1.1, 1.4, 1.5, 8.6
  */
 
 import { Suspense } from "react";
 import { connection } from "next/server";
 
 import SceneView from "@/components/scene/SceneView";
+import { ThemeProvider } from "@/components/scene/ThemeProvider";
+import { parseLightsParam } from "@/lib/share-links";
 import SceneErrorState from "@/components/scene/SceneErrorState";
 import { loadGraveyard } from "@/lib/graveyard-loader";
 import GraveyardLoading from "@/components/scene/GraveyardLoading";
@@ -75,9 +75,11 @@ async function GraveyardContent({ params, searchParams }: GraveyardPageProps) {
   const { username } = await params;
 
   // Read `?at=` only here, during the initial server render; after hydration
-  // SceneView owns the view and this value is never read again (Req 10.4).
-  const { at: atParam } = await searchParams;
+  // SceneView owns the view and this value is never read again.
+  const { at: atParam, lights } = await searchParams;
   const at = Array.isArray(atParam) ? atParam[0] : atParam;
+  // Scenes open at night; `?lights=on` opens them in daylight (no cutscene).
+  const initialTheme = parseLightsParam(lights);
 
   // Capture the render instant exactly once, after awaiting params so the read
   // sits in the dynamic request scope. `connection()` opts this subtree into
@@ -94,13 +96,21 @@ async function GraveyardContent({ params, searchParams }: GraveyardPageProps) {
       error.kind === "rate-limited"
         ? resetInMinutes(error.resetAt, renderedAt)
         : undefined;
-    return <SceneErrorState kind={error.kind} resetInMinutes={resetMinutes} />;
+    return (
+      <ThemeProvider initialTheme={initialTheme}>
+        <SceneErrorState kind={error.kind} resetInMinutes={resetMinutes} />
+      </ThemeProvider>
+    );
   }
 
   const { repos, truncated } = result.value;
 
   if (repos.length === 0) {
-    return <EmptyGraveyard username={username} />;
+    return (
+      <ThemeProvider initialTheme={initialTheme}>
+        <EmptyGraveyard username={username} />
+      </ThemeProvider>
+    );
   }
 
   // Initial, no-override rows classified against the single server clock; these
@@ -109,15 +119,17 @@ async function GraveyardContent({ params, searchParams }: GraveyardPageProps) {
   const rows = buildRows(repos, {}, renderedAt);
 
   return (
-    <SceneView
-      rows={rows}
-      repos={repos}
-      truncated={truncated}
-      username={username}
-      renderedAt={renderedAt}
-      mode="live"
-      at={at}
-    />
+    <ThemeProvider initialTheme={initialTheme}>
+      <SceneView
+        rows={rows}
+        repos={repos}
+        truncated={truncated}
+        username={username}
+        renderedAt={renderedAt}
+        mode="live"
+        at={at}
+      />
+    </ThemeProvider>
   );
 }
 

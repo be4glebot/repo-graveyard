@@ -5,17 +5,15 @@
  * (`RepoFacts[]` + `totalCount` + `truncated`) and never classifications:
  * classification depends on `now` and on client-side overrides, so caching
  * classified output would go stale and could not honor overrides
- * (Requirement 2.1).
+ *.
  *
- * Every operation is best-effort and non-fatal (Requirement 2.4): both `get`
+ * Every operation is best-effort and non-fatal: both `get`
  * and `set` race a `REDIS_TIMEOUT_MS` ceiling, catch every error, and never
  * throw. A `get` failure, timeout, or a payload that fails schema validation is
  * treated as a cache miss (`null`); a `set` failure is swallowed silently.
  *
  * This module depends only on the injectable `CacheClient` interface, never on
  * a concrete Redis client, so the loader can be tested with fakes.
- *
- * Requirements: 2.1, 2.4
  */
 
 import "server-only";
@@ -151,7 +149,7 @@ export async function cacheSet(
 }
 
 /* ------------------------------------------------------------------ */
-/* Séance result cache (Requirements 7.1, 7.3-7.8, 7.10-7.12)          */
+/* Séance result cache          */
 /* ------------------------------------------------------------------ */
 
 /** Séance cache time-to-live, in seconds (24 hours). */

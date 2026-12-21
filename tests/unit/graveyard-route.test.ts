@@ -30,7 +30,12 @@ vi.mock("@/lib/ratelimit-store", () => ({
   createUpstashStore: mocks.createUpstashStore,
 }));
 
-import { GET } from "@/app/api/graveyard/[owner]/route";
+// The route keeps one limiter per server instance; re-import per test.
+let GET: typeof import("@/app/api/graveyard/[owner]/route").GET;
+beforeEach(async () => {
+  vi.resetModules();
+  ({ GET } = await import("@/app/api/graveyard/[owner]/route"));
+});
 import type { GraveyardData } from "@/lib/github";
 import type { RepoFacts } from "@/lib/lifecycle";
 

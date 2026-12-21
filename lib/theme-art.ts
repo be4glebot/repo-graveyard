@@ -46,6 +46,28 @@ export function themeFilter(
   return dayToken.startsWith("--") ? `var(${dayToken})` : dayToken;
 }
 
+export type HowItWorksStep = "ghost" | "zombie" | "risen";
+
+const HOW_IT_WORKS_ART: Readonly<
+  Record<Theme, Readonly<Record<HowItWorksStep, string>>>
+> = {
+  night: {
+    ghost: "/art/ghost-0.webp",
+    zombie: "/art/zombie-0.webp",
+    risen: "/art/risen.webp",
+  },
+  day: {
+    ghost: "/art/day/spirit.webp",
+    zombie: "/art/day/statue.webp",
+    risen: "/art/day/waking.webp",
+  },
+};
+
+/** Landing "how it works" creature art for a theme and step. */
+export function howItWorksArt(theme: Theme, step: HowItWorksStep): string {
+  return HOW_IT_WORKS_ART[theme][step];
+}
+
 export type PerchSide = "left" | "right";
 
 export interface PerchBird {

@@ -4,7 +4,7 @@ import fc from "fast-check";
 import {
   BRIEF_SIZE_CAP,
   PROMPT_SIZE_CAP,
-  buildKiroPrompt,
+  buildClaudePrompt,
   buildReviveBrief,
   utf8Length,
 } from "@/lib/revive-brief";
@@ -28,7 +28,7 @@ describe("Property 9: size caps hold for any input", () => {
     fc.assert(
       fc.property(inputs, ([result, f]) => {
         const brief = buildReviveBrief(result, f);
-        const prompt = buildKiroPrompt(result, f);
+        const prompt = buildClaudePrompt(result, f);
 
         expect(bytes(brief)).toBeLessThanOrEqual(BRIEF_SIZE_CAP);
         expect(bytes(prompt)).toBeLessThanOrEqual(PROMPT_SIZE_CAP);

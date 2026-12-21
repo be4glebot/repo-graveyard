@@ -9,7 +9,8 @@ import fc from "fast-check";
 import {
   compactStackLayout,
   compactColumns,
-  plaqueLiftPx,
+  compactCellWidthPx,
+  COMPACT_PLAQUE_GAP_PX,
   COMPACT_SLOT_GAP_PX,
   COMPACT_CREATURE_MIN_PX,
   CREATURE_BASE_SIZE,
@@ -69,37 +70,28 @@ function referenceFeet(
     const s = fin(p.scale) || 1;
     return Math.min(SCATTER_SCALE_MAX, Math.max(SCATTER_SCALE_MIN, s));
   });
-  const maxPlaqueH = PLAQUE_H * SCATTER_SCALE_MAX;
-  const worstLift = plaqueLiftPx(CREATURE_BASE_SIZE * SCATTER_SCALE_MAX, maxPlaqueH);
-  const bestLift = plaqueLiftPx(
+  // Plaque sits below the sprite (gap + slab); it never rises above the feet.
+  const drop = COMPACT_PLAQUE_GAP_PX + PLAQUE_H;
+  const cellW = compactCellWidthPx(W, cols);
+  const usable = bottom - top;
+  const maxH = Math.max(
     COMPACT_CREATURE_MIN_PX,
-    PLAQUE_H * SCATTER_SCALE_MIN,
+    (usable - rows * drop - (rows - 1) * gap) / rows,
   );
-  const overhang = Math.max(0, maxPlaqueH / 2 - bestLift);
-  const minPitch = maxPlaqueH + gap + Math.max(0, worstLift - bestLift);
-  const usable = bottom - overhang - top;
-  const maxH = Math.max(COMPACT_CREATURE_MIN_PX, usable - (rows - 1) * minPitch);
-  const heights = scales.map((s) => Math.min(CREATURE_BASE_SIZE * s, maxH));
-  const up = new Array<number>(rows).fill(0);
-  const down = new Array<number>(rows).fill(0);
+  const heights = scales.map((s) =>
+    Math.min(CREATURE_BASE_SIZE * s, maxH, cellW > 0 ? cellW : Infinity),
+  );
   const tall = new Array<number>(rows).fill(0);
   for (let i = 0; i < n; i++) {
     const j = Math.floor(i / cols);
-    const ph = PLAQUE_H * scales[i];
-    const lift = plaqueLiftPx(heights[i], ph);
-    up[j] = Math.max(up[j], lift + ph / 2);
-    down[j] = Math.max(down[j], ph / 2 - lift);
     tall[j] = Math.max(tall[j], heights[i]);
   }
   const feet = new Array<number>(rows).fill(0);
-  feet[0] = top + Math.max(tall[0], up[0]);
+  feet[0] = top + tall[0];
   for (let j = 1; j < rows; j++) {
-    feet[j] = Math.max(
-      feet[j - 1] + Math.max(0, down[j - 1]) + gap + up[j],
-      top + Math.max(tall[j], up[j]),
-    );
+    feet[j] = Math.max(feet[j - 1] + drop + gap + tall[j], top + tall[j]);
   }
-  const lastLimit = bottom - Math.max(0, down[rows - 1]);
+  const lastLimit = bottom - drop;
   const slack = lastLimit - feet[rows - 1];
   if (slack > 0) {
     for (let j = 1; j < rows; j++) {

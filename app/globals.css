@@ -1,8 +1,12 @@
 @import "tailwindcss";
+@import "./styles/tokens.css";
+@import "./styles/seance.css";
+@import "./styles/transitions.css";
+@import "./styles/landing.css";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #0b0a0d;
+  --foreground: #ece8da;
 
   /* Fixed height of the site header band (wordmark + stats + toggles) in the
      scene. The place chrome (Return to the gate, title, chips) offsets itself
@@ -15,8 +19,8 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-ui);
+  --font-mono: var(--font-fact);
 
   /* Scene faces (next/font, display: swap) — see app/fonts.ts */
   --font-wordmark: var(--font-wordmark); /* UnifrakturMaguntia — wordmark */
@@ -27,17 +31,10 @@
   --font-day-display: var(--font-day-display); /* Fraunces — day wordmark/headings */
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-ui), system-ui, sans-serif;
 }
 /* ============================================================================
    Haunted Graveyard Scene — design tokens and motion
@@ -126,7 +123,7 @@ body {
   --f-mid: 14px;
   --f-fg: 24px;
 
-  /* --- Night cover: per-place background legibility gradient stops (Spec 2C).
+  /* --- Night cover: per-place background legibility gradient stops.
      Top/bottom dark bands keep the header and pager readable over the painted
      place backdrops; traced to the PolishGate / PolishPlaces boards'
      linear-gradient(rgba(0,0,0,…)) cover overlays. --color-night-cover is the
@@ -170,7 +167,7 @@ body {
 }
 
 /* ============================================================================
-   The Séance (Spec 4) — additive tokens. Existing tokens are not renamed.
+   The Séance — additive tokens. Existing tokens are not renamed.
    ============================================================================ */
 @theme {
   --color-night-800: #161d31;
@@ -507,49 +504,8 @@ body {
 }
 
 /* Bats: a subtle looping flight drift for the atmosphere set dressing. Uses
-   transform only; stopped under reduced motion so bat motion ceases (Req 3.9). */
-@keyframes bat-flap {
-  0%,
-  100% {
-    transform: translate(0, 0) scale(var(--bat-scale, 1));
-  }
-  25% {
-    transform: translate(10px, -6px) scale(var(--bat-scale, 1));
-  }
-  50% {
-    transform: translate(22px, 2px) scale(var(--bat-scale, 1));
-  }
-  75% {
-    transform: translate(8px, 8px) scale(var(--bat-scale, 1));
-  }
-}
-.bat-flap {
-  animation: bat-flap 11s ease-in-out infinite;
-}
-
+   transform only; stopped under reduced motion so bat motion ceases. */
 /* Lightning flash: brief dim overlay, peak opacity <= 0.7 (photosensitivity) */
-@keyframes lightning-flash {
-  0%,
-  100% {
-    opacity: 0;
-  }
-  4% {
-    opacity: 0.7;
-  }
-  8% {
-    opacity: 0.05;
-  }
-  12% {
-    opacity: 0.55;
-  }
-  18% {
-    opacity: 0;
-  }
-}
-.lightning-flash {
-  animation: lightning-flash var(--motion-lightning-flash) linear;
-}
-
 /* ----------------------------------------------------------------------------
    Reduced motion: disable all scene motion and parallax, resting at center.
    Decay still reads through image + static opacity (handled by components).
@@ -560,36 +516,33 @@ body {
   .layer-fg-frame {
     transform: none;
   }
-  .layer-idle-drift,
-  .ghost-decay-0,
-  .ghost-decay-0 > .ghost-breathe,
-  .ghost-ripple,
-  .ghost-decay-1,
-  .ghost-decay-1 > .ghost-lung,
-  .ghost-decay-2,
-  .ghost-decay-3,
-  .ghost-glitch,
-  .zombie-lurch-0,
-  .zombie-lurch-1,
-  .zombie-lurch-2,
-  .zombie-twitch-3,
-  .zombie-twitch-4,
-  .risen-pulse,
-  .tombstone-settle,
-  .bat-flap,
-  .lightning-flash {
+  
+.layer-idle-drift,
+.ghost-decay-0,
+.ghost-decay-0 > .ghost-breathe,
+.ghost-ripple,
+.ghost-decay-1,
+.ghost-decay-1 > .ghost-lung,
+.ghost-decay-2,
+.ghost-decay-3,
+.ghost-glitch,
+.zombie-lurch-0,
+.zombie-lurch-1,
+.zombie-lurch-2,
+.zombie-twitch-3,
+.zombie-twitch-4,
+.risen-pulse,
+.tombstone-settle {
     animation: none !important;
     transform: none;
     filter: none;
   }
-  /* Lightning never flashes under reduced motion (Req 3.9). */
-  .lightning-flash {
-    opacity: 0;
-  }
+  /* Lightning never flashes under reduced motion. */
+  
 }
 
 /* ============================================================================
-   UI polish controls (Spec 2C, Req 7.1–7.4) — bevelled iron plaques.
+   UI polish controls — bevelled iron plaques.
    Classes bind to the iron / chip / plaque @theme token families above; no
    hardcoded hex lives in components. Faces resolve through the scene font
    tokens: Cinzel = --font-heading, JetBrains Mono = --font-fact.
@@ -612,16 +565,8 @@ body {
 
 /* Landing text block: below the corner moon on narrow screens; from
    WIDE_MIN_PX (lib/landing-moon.ts) the moon sits beside it. */
-.landing-main {
-  padding-top: var(--gate-text-clearance, 4rem);
-}
-@media (min-width: 960px) {
-  .landing-main {
-    padding-top: 4rem;
-  }
-}
 
-/* Iron button: bevelled iron plaque, Cinzel uppercase label (Req 7.1). */
+/* Iron button: bevelled iron plaque, Cinzel uppercase label. */
 .btn2 {
   height: 40px;
   display: inline-flex;
@@ -645,94 +590,62 @@ body {
     0 4px 14px var(--color-iron-shadow);
 }
 
-/* Chip (inactive): bevelled plaque, Cinzel uppercase label (Req 7.2). */
-.chip2 {
-  height: 34px;
-  display: inline-flex;
-  align-items: center;
-  padding: 0 14px;
-  border-radius: 3px;
-  border: 1px solid var(--color-chip-border);
-  background: linear-gradient(
-    var(--color-chip-bg-top),
-    var(--color-chip-bg-bottom)
-  );
-  color: var(--color-chip-label);
-  font-family: var(--font-heading), Georgia, serif;
-  font-weight: 600;
-  font-size: 11px;
-  letter-spacing: 1.5px;
-  text-transform: uppercase;
-  box-shadow: inset 0 1px 0 var(--color-chip-inset);
-}
+/* Chip (inactive): bevelled plaque, Cinzel uppercase label. */
 
-/* Chip (active filter): crimson, visually distinct from inactive (Req 7.3). */
-.chip2.on {
-  border-color: var(--color-chip-on-border);
-  color: var(--color-chip-on-label);
-  background: linear-gradient(
-    var(--color-chip-on-bg-top),
-    var(--color-chip-on-bg-bottom)
-  );
-  box-shadow: 0 0 18px var(--color-chip-on-glow);
-}
+/* Chip (active filter): crimson, visually distinct from inactive. */
 
-/* Plaque: one Cinzel name line + one mono sub-line on a bevelled slab (Req 7.4). */
+/* Creature name tag: repo name in mono, state underneath. */
 .plq {
   display: inline-flex;
   flex-direction: column;
   align-items: center;
-  padding: 3px 10px 4px;
-  border-radius: 3px;
-  background: linear-gradient(
-    var(--color-plaque-bg-top),
-    var(--color-plaque-bg-bottom)
-  );
-  border: 1px solid var(--color-plaque-border);
-  box-shadow:
-    inset 0 1px 0 var(--color-plaque-inset),
-    0 2px 8px var(--color-plaque-shadow);
+  gap: 1px;
+  padding: 4px 9px 5px;
+  border-radius: 6px;
+  background: rgba(14, 13, 17, 0.88);
+  border: 1px solid var(--color-hairline-strong);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
 }
 .plq b {
-  font-family: var(--font-heading), Georgia, serif;
-  font-weight: 700;
-  font-size: 11px;
-  letter-spacing: 0.6px;
-  color: var(--color-plaque-name);
+  font-family: var(--font-fact), ui-monospace, monospace;
+  font-weight: 500;
+  font-size: 11.5px;
+  letter-spacing: 0;
+  color: var(--color-bone);
 }
 .plq i {
-  font-family: var(--font-fact), ui-monospace, monospace;
+  font-family: var(--font-ui), system-ui, sans-serif;
   font-style: normal;
-  font-size: 10px;
-  color: var(--color-plaque-sub);
+  font-size: 10.5px;
+  color: var(--color-ash);
 }
 /* ============================================================================
-   2C Polish Pass — parallax / fog / flicker keyframes (Spec 2C, task 2.2)
-   Transform- and opacity-only loops (Req 9.1). Fog drift is translateX on a
-   double-width strip, never background-position (Req 9.2). Lantern flicker
-   varies opacity by <= +/-10% at a 125-500ms loop (Req 3.3). All motion here
-   is paused under prefers-reduced-motion: reduce (Req 6.5/6.6, 2.6, 3.5).
+   2C Polish Pass — parallax / fog / flicker keyframes
+   Transform- and opacity-only loops. Fog drift is translateX on a
+   double-width strip, never background-position. Lantern flicker
+   varies opacity by <= +/-10% at a 125-500ms loop. All motion here
+   is paused under prefers-reduced-motion: reduce.
    Durations read from motion tokens; components apply the utility classes.
    ============================================================================ */
 
 @theme {
   /* --- 2C fog drift loops (double-width strips, translateX) --- */
-  --motion-fog-dense: 90s; /* Fog_Dense (fog-wisps) one direction, Req 6.2 */
-  --motion-fog-thin: 55s; /* Fog_Thin (fog-wisps-thin) opposite, Req 6.3 */
+  --motion-fog-dense: 90s; /* Fog_Dense (fog-wisps) one direction */
+  --motion-fog-thin: 55s; /* Fog_Thin (fog-wisps-thin) opposite */
 
   /* --- 2C lantern flicker loop (2-8 Hz -> 125-500ms; chosen 250ms = 4 Hz) --- */
-  --motion-lantern-flicker: 250ms; /* <= +/-10% opacity flicker, Req 3.3 */
+  --motion-lantern-flicker: 250ms; /* <= +/-10% opacity flicker */
 
-  /* --- 2C parallax idle drift (coarse/no-hover fallback, Req 2.7) --- */
+  /* --- 2C parallax idle drift --- */
   --motion-scene-idle-2c: 26s; /* gentle idle transform drift */
 }
 
 /* ----------------------------------------------------------------------------
-   Fog drift (Req 6.2/6.3/9.2).
+   Fog drift.
    Each fog strip is a layer twice the visible strip width, tiled horizontally.
    The keyframe animates translateX across exactly half the double-width strip
    (0 -> -50% one direction, 0 -> 50% the other) so the tiling wraps with no
-   visible seam. transform only — never background-position (Req 9.2).
+   visible seam. transform only — never background-position.
    Components (Fog.tsx, task 7.1) apply .fog-wisps (dense, ~90s) and
    .fog-wisps-thin (thin, ~55s, opposite direction).
    ---------------------------------------------------------------------------- */
@@ -752,19 +665,17 @@ body {
     transform: translateX(50%);
   }
 }
-.fog-wisps {
-  animation: fog-wisps var(--motion-fog-dense) linear infinite;
-}
+
 .fog-wisps-thin {
   animation: fog-wisps-thin var(--motion-fog-thin) linear infinite;
 }
 
 /* ----------------------------------------------------------------------------
-   Lantern flicker (Req 3.3).
+   Lantern flicker.
    Varies the lantern overlay's opacity by no more than +/-10% of steady state
    at a 125-500ms loop (2-8 Hz). opacity only. LanternCursor (task 5.1) applies
    .lantern-flicker only when reduced motion is inactive; under reduced motion
-   the class is omitted and/or paused here so the light holds steady (Req 3.5).
+   the class is omitted and/or paused here so the light holds steady.
    ---------------------------------------------------------------------------- */
 @keyframes lantern-flicker {
   0%,
@@ -783,16 +694,16 @@ body {
 }
 
 /* ----------------------------------------------------------------------------
-   Gate fresh-zombie wander (Req 5.12/5.14, 9.1).
+   Gate fresh-zombie wander.
    A translateX-only horizontal wander for decay-0 (fresh) zombies at the gate.
    Each fresh zombie carries its own seeded displacement, duration, and start
    delay as the CSS vars --wander-dx (8-24px), --wander-dur (7-12s), and
    --wander-delay, written inline by DepthScatter (task 8.2). The keyframe swings
    from -dx to +dx around the placed x; transform only so it stays on the
-   compositor (Req 9.1) and never moves the plaque layer (a separate sibling
+   compositor and never moves the plaque layer (a separate sibling
    layer). Paused entirely under reduced motion below — but DepthScatter also
    omits the class when reducedMotion is active so fresh zombies render at x
-   with no wander (Req 5.14).
+   with no wander.
    ---------------------------------------------------------------------------- */
 @keyframes gate-wander {
   0%,
@@ -809,38 +720,23 @@ body {
 }
 
 /* ----------------------------------------------------------------------------
-   Parallax idle drift (Req 2.7).
+   Parallax idle drift.
    A gentle transform-only wander used as the idle fallback on coarse/no-hover
    devices (where pointer parallax is disabled). Peak displacement stays small
    so it never competes with pointer-driven parallax on fine-pointer devices.
    ---------------------------------------------------------------------------- */
-@keyframes scene-idle-drift-2c {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0);
-  }
-  50% {
-    transform: translate3d(3px, -3px, 0);
-  }
-}
-.scene-idle-drift-2c {
-  animation: scene-idle-drift-2c var(--motion-scene-idle-2c) ease-in-out
-    infinite;
-}
-
 /* ----------------------------------------------------------------------------
-   Reduced motion: pause every 2C polish loop at a fixed offset (Req 6.5, 3.5,
-   2.6, 9.1). Fog holds at its current drift offset; the lantern holds steady;
+   Reduced motion: pause every 2C polish loop at a fixed offset. Fog holds at its current drift offset; the lantern holds steady;
    the idle drift rests at centre.
    ---------------------------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
-  .fog-wisps,
-  .fog-wisps-thin {
+  
+.fog-wisps-thin {
     animation-play-state: paused;
   }
-  .lantern-flicker,
-  .scene-idle-drift-2c,
-  .gate-wander {
+  
+.lantern-flicker,
+.gate-wander {
     animation: none !important;
     transform: none;
   }
@@ -864,7 +760,7 @@ body {
   --world-fixture-top: 112px; /* height of the top fixture band (header) */
   --world-creature-scroll-margin: 16px;
 
-  /* --- Environmental mist opacity caps (Req 15.9: <= 0.25, crypt <= 0.2) --- */
+  /* --- Environmental mist opacity caps --- */
   --world-mist-sky: 0.18;
   --world-mist-ground: 0.2;
   --world-mist-crypt: 0.15;
@@ -953,17 +849,10 @@ body {
   text-transform: uppercase;
   box-shadow: 0 0 14px var(--color-brass-glow);
 }
-.fixture-marker {
-  border-radius: 1px;
-  border: 1px solid var(--color-stone-edge);
-  background: var(--color-tag-surface);
-  color: var(--color-tag-text);
-  font-size: var(--text-tag);
-}
+
 .fixture-rail:focus-visible,
 .fixture-ledge:focus-visible,
 .fixture-sign:focus-visible,
-.fixture-marker:focus-visible,
 [data-world-scroller]:focus-visible {
   outline: 2px solid var(--color-candle-400);
   outline-offset: 2px;
@@ -1052,113 +941,32 @@ body {
     );
   }
 }
-.world-creatures {
-  --world-clip-fade: 40px;
-  --wc-scroll: calc(var(--world-scroll, 0) * 1px);
-  --wc-top: calc(var(--wc-scroll) + var(--world-clip-top));
-  --wc-bottom: calc(var(--wc-scroll) + var(--world-view-h, 100dvh) - var(--world-clip-bottom));
-  --wc-mtop: max(var(--wc-top), calc(var(--wc-scroll) + var(--world-marker-top, 0px)));
-  --wc-mbottom: min(var(--wc-bottom), max(var(--wc-mtop), calc(var(--wc-scroll) + var(--world-marker-bottom, 0px))));
-  clip-path: polygon(
-    0 var(--wc-top),
-    100% var(--wc-top),
-    100% var(--wc-mtop),
-    var(--world-marker-left, 100%) var(--wc-mtop),
-    var(--world-marker-left, 100%) var(--wc-mbottom),
-    100% var(--wc-mbottom),
-    100% var(--wc-bottom),
-    0 var(--wc-bottom)
-  );
-  mask-image: linear-gradient(
-    to bottom,
-    transparent var(--wc-top),
-    black calc(var(--wc-top) + var(--world-clip-fade)),
-    black calc(var(--wc-bottom) - var(--world-clip-fade)),
-    transparent var(--wc-bottom)
-  );
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    transparent var(--wc-top),
-    black calc(var(--wc-top) + var(--world-clip-fade)),
-    black calc(var(--wc-bottom) - var(--world-clip-fade)),
-    transparent var(--wc-bottom)
-  );
+/* Day has no decay chips row: the top clearance drops by CHIPS_ROW_PX (40) so
+   no empty band is left. Values equal TOP_CLEAR - 40 + 8 (source-scan test). */
+[data-world][data-chips="off"] {
+  --world-pad-top: 248px; /* 280 - 40 + 8 */
+  --world-pad-top-compact: 252px; /* 284 - 40 + 8 */
 }
+
 /* The band the depth marker may use: between the chrome bands. */
-.world-window {
-  top: var(--world-clip-top);
-  height: calc(100% - var(--world-clip-top) - var(--world-clip-bottom));
-}
-.world-stage {
-  position: relative;
-}
-.world-band {
-  position: absolute;
-  inset: 0;
-  will-change: transform;
-}
+
 /* background: rate 0.88, pointer max 8 px */
-.world-band-bg {
-  transform: translate3d(
-    calc(var(--px, 0) * 8px),
-    calc(var(--py, 0) * 8px + (var(--world-scroll, 0) - var(--band-anchor, 0)) * 0.12px),
-    0
-  );
-}
+
 /* mid-ground and far mist: rate 0.94, pointer max 16 px */
-.world-band-mid {
-  transform: translate3d(
-    calc(var(--px, 0) * 16px),
-    calc(var(--py, 0) * 16px + (var(--world-scroll, 0) - var(--band-anchor, 0)) * 0.06px),
-    0
-  );
-}
+
 /* creatures: rate 1, no pointer offset */
-.world-band-creatures {
-  transform: none;
-}
+
 /* near mist: rate 1.06, pointer max 26 px */
-.world-band-near {
-  transform: translate3d(
-    calc(var(--px, 0) * 26px),
-    calc(var(--py, 0) * 26px + (var(--world-scroll, 0) - var(--band-anchor, 0)) * -0.06px),
-    0
-  );
-}
+
 /* foreground: rate 1.12, pointer max 26 px */
-.world-band-fg {
-  transform: translate3d(
-    calc(var(--px, 0) * 26px),
-    calc(var(--py, 0) * 26px + (var(--world-scroll, 0) - var(--band-anchor, 0)) * -0.12px),
-    0
-  );
-}
+
 /* Crypt ambient brightness: 1 at depth 0, floor at depth 1 (opacity only). */
-.world-ambient {
-  opacity: calc(1 - (1 - var(--world-ambient-floor)) * var(--world-depth, 0));
-}
 
 /* Crypt darkness overlay: 1 - ambientBrightness(depth), i.e. 0 at depth 0 and
    at most 1 - floor (0.2) at depth 1. Opacity only, a static function of scroll
    (no animation), so it is identical under reduced motion. */
-.crypt-darkness {
-  opacity: calc((1 - var(--world-ambient-floor)) * var(--world-depth, 0));
-}
 
 /* Discovery reveal: once per creature, transform and opacity only. */
-.world-reveal:not([data-revealed="true"]) {
-  opacity: 0;
-  transform: translateY(14px);
-}
-.world-reveal {
-  transition:
-    opacity var(--world-reveal-ms) ease-out,
-    transform var(--world-reveal-ms) ease-out;
-}
-.world-reveal[data-revealed="true"] {
-  opacity: 1;
-  transform: none;
-}
 
 /* Offscreen pause: loops stop while their owner is out of view. */
 [data-offscreen="true"],
@@ -1169,15 +977,6 @@ body {
 /* ----------------------------------------------------------------------------
    Environmental mist (never tiles an art plate; opacity is a fixed token).
    ---------------------------------------------------------------------------- */
-@keyframes env-mist-sway {
-  0%,
-  100% {
-    transform: translate3d(-2%, 0, 0);
-  }
-  50% {
-    transform: translate3d(2%, 0, 0);
-  }
-}
 [data-place="sky"] {
   --env-mist-opacity: var(--world-mist-sky);
 }
@@ -1186,17 +985,6 @@ body {
 }
 [data-place="crypt"] {
   --env-mist-opacity: var(--world-mist-crypt);
-}
-.env-mist,
-.env-mist-near {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: var(--env-mist-opacity, 0);
-  animation: env-mist-sway var(--motion-env-mist) ease-in-out infinite;
-}
-.env-mist-near {
-  animation-direction: reverse;
 }
 
 /* Sky ambient effects (transform / opacity only). Offscreen pause comes from
@@ -1251,65 +1039,29 @@ body {
 .place-cue:focus-visible {
   transition-duration: var(--motion-place-cue-in);
 }
-.place-cue-sky:focus-visible,
-.place-cue-ground:focus-visible {
-  filter: drop-shadow(0 0 12px var(--color-brass-glow)) brightness(1.15);
-}
-.place-cue-gate:focus-visible {
-  filter: brightness(1.1);
-  transform: translate3d(0, -3px, 0);
-}
-.place-cue-crypt:focus-visible {
-  filter: drop-shadow(0 0 12px var(--light-crypt-glow)) brightness(1.15);
-  animation: lantern-flicker var(--motion-lantern-flicker) ease-in-out infinite;
-}
+
 /* Hover cues only where hover is real; touch devices get no sticky hover. */
 @media (hover: hover) and (pointer: fine) {
   .place-cue:hover {
     transition-duration: var(--motion-place-cue-in);
   }
-  .place-cue-sky:hover,
-  .place-cue-ground:hover {
-    filter: drop-shadow(0 0 12px var(--color-brass-glow)) brightness(1.15);
-  }
-  .place-cue-gate:hover {
-    filter: brightness(1.1);
-    transform: translate3d(0, -3px, 0);
-  }
-  .place-cue-crypt:hover {
-    filter: drop-shadow(0 0 12px var(--light-crypt-glow)) brightness(1.15);
-    animation: lantern-flicker var(--motion-lantern-flicker) ease-in-out infinite;
-  }
+  
+  
+  
 }
 /* Empty place: unlit lantern, desaturated art (filter, never faded text). */
-.place-cue-unlit {
-  filter: grayscale(0.7) brightness(0.8);
-}
 
 /* ----------------------------------------------------------------------------
    Reduced motion: no drift, bands at rest, reveals pre-applied, mist static,
    cues become static style changes with no transition.
    ---------------------------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
-  .camera-drift,
-  .env-mist,
-  .env-mist-near,
-  .place-cue-crypt:hover,
-  .place-cue-crypt:focus-visible {
+  
+.camera-drift {
     animation: none !important;
   }
-  .world-band-bg,
-  .world-band-mid,
-  .world-band-near,
-  .world-band-fg {
-    transform: none;
-  }
-  .world-reveal:not([data-revealed="true"]),
-  .world-reveal {
-    opacity: 1;
-    transform: none;
-    transition: none;
-  }
+  
+  
   .place-cue {
     transition: none;
   }
@@ -1318,68 +1070,10 @@ body {
    opacity and transform animate, on a pseudo-element, so the text never fades.
    The period (--pulse-period) is set inline from days left (lib/turning-pulse.ts,
    0.6 Hz at 30 days up to 1.4 Hz at 3 days or fewer). */
-.turning-soon-pulse {
-  position: relative;
-  isolation: isolate;
-}
-.turning-soon-pulse::after {
-  content: "";
-  position: absolute;
-  inset: -3px;
-  z-index: -1;
-  border-radius: inherit;
-  box-shadow:
-    0 0 22px 4px var(--color-crimson-glow),
-    0 0 4px 1px var(--color-crimson-200);
-  opacity: 0.25;
-  pointer-events: none;
-  animation: turning-soon-glow var(--pulse-period, 1.2s) ease-in-out infinite;
-}
-@keyframes turning-soon-glow {
-  0%,
-  100% {
-    opacity: 0.25;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1.04);
-  }
-}
+
 /* The WHOLE notice (pill, border, text, button) beats as one: a gentle scale
    and opacity swing on the container. Opacity never drops below 0.85 so the
    text keeps its contrast; scale stays within 4% so the hit target barely moves. */
-.turning-soon-pulse {
-  animation: turning-soon-beat var(--pulse-period, 1.2s) ease-in-out infinite;
-  transform-origin: center;
-  box-shadow: 0 0 14px var(--color-crimson-glow);
-}
-@keyframes turning-soon-beat {
-  0%,
-  100% {
-    opacity: 0.85;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1.04);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .turning-soon-pulse {
-    animation: none;
-    opacity: 1;
-    transform: none;
-    box-shadow:
-      0 0 22px 6px var(--color-crimson-glow),
-      0 0 0 1px var(--color-crimson-200);
-  }
-  .turning-soon-pulse::after {
-    animation: none;
-    opacity: 0.85;
-    transform: none;
-  }
-}
 
 /* ===== end Explorable Worlds ===== */
 
@@ -1404,6 +1098,7 @@ body {
   --color-day-gold-border: #8a6a1f; /* turning-soon banner border */
   --color-day-gold-ink: #2a2418; /* turning-soon banner text (>= 4.5:1 on gold) */
   --color-day-gold-glow: rgb(214 168 60 / 0.45); /* soft golden halo */
+  --color-day-gold-hover: #f9e8b8; /* primary button hover (lighter than gold-bg) */
   --color-day-wordmark-ink: #3a2a14; /* day wordmark: warm dark ink on haze */
   --color-day-sun-core: #fff6d6; /* sun disc centre */
   --color-day-sun-mid: #ffd98a; /* sun disc body */
@@ -1412,6 +1107,11 @@ body {
   --color-day-chrome-hover: #fff6dc; /* chrome hover fill (light, never dark) */
   --color-day-candle-ring: #8a5a0c; /* candle focus ring + accent on parchment */
   --color-day-crimson-ink: #7a1424; /* crimson text on parchment (active chips) */
+  --color-day-close-hover: #efe2c8; /* close button hover tint (light parchment) */
+  --color-day-close-active: #e4d4b4; /* close button pressed tint */
+  --color-day-plate-bg: rgb(246 236 211 / 0.9); /* painted plate: parchment at alpha 0.9 */
+  --color-day-plate-edge: rgb(138 111 62 / 0.28); /* painted plate: soft hairline edge */
+  --color-day-plate-shadow: rgb(42 36 24 / 0.16); /* painted plate: wide soft shadow */
   --color-day-backdrop: rgb(246 236 211 / 0.72); /* dialog scrim: warm light */
   --color-day-sky-top: #bfe0ee; /* day palette: high sky */
   --color-day-sky-horizon: #fbe8c2; /* day palette: warm horizon glow */
@@ -1430,20 +1130,16 @@ body {
 }
 
 /* Turning-soon banner in day: gold glow instead of the crimson halo. */
-.turning-soon-pulse.turning-soon-day {
-  box-shadow: 0 0 14px var(--color-day-gold-glow);
-}
-.turning-soon-pulse.turning-soon-day::after {
-  box-shadow:
-    0 0 22px 4px var(--color-day-gold-glow),
-    0 0 4px 1px var(--color-day-gold-border);
-}
-@media (prefers-reduced-motion: reduce) {
-  .turning-soon-pulse.turning-soon-day {
-    box-shadow:
-      0 0 22px 6px var(--color-day-gold-glow),
-      0 0 0 1px var(--color-day-gold-border);
-  }
+
+/* Iron secondary: the default ThemedButton and any .btn2 without its own day
+   look read these tokens, so a light remap here changes only those. */
+[data-theme="day"] {
+  --color-iron-bg-top: var(--color-day-parchment);
+  --color-iron-bg-bottom: var(--color-day-parchment);
+  --color-iron-border: var(--color-day-card-border);
+  --color-iron-label: var(--color-day-ink);
+  --color-iron-inset: transparent;
+  --color-iron-shadow: var(--color-day-card-shadow);
 }
 
 [data-theme="day"] {
@@ -1475,11 +1171,11 @@ body {
 
   /* Creature name plaques, edge labels (depth marker) and ledger rows: solid
      cream with dark ink instead of the dark slab. */
-  --color-plaque-bg-top: var(--color-day-parchment);
-  --color-plaque-bg-bottom: var(--color-day-parchment);
-  --color-plaque-border: var(--color-day-card-border);
+  --color-plaque-bg-top: var(--color-day-plate-bg);
+  --color-plaque-bg-bottom: var(--color-day-plate-bg);
+  --color-plaque-border: var(--color-day-plate-edge);
   --color-plaque-inset: transparent;
-  --color-plaque-shadow: var(--color-day-card-shadow);
+  --color-plaque-shadow: var(--color-day-plate-shadow);
   --color-plaque-name: var(--color-day-ink);
   --color-plaque-sub: var(--color-day-ink-muted);
 
@@ -1497,21 +1193,26 @@ body {
    line, toggles and dialogs: light parchment, dark ink, visible borders and a
    candle focus ring. Nothing translucent-dark sits over the bright art. All
    rules are scoped to [data-theme="day"], so night is untouched. */
+
 [data-theme="day"] .fixture-rail,
 [data-theme="day"] .fixture-ledge,
 [data-theme="day"] .fixture-sign,
-[data-theme="day"] .fixture-marker,
-[data-theme="day"] .day-chrome-btn,
-[data-theme="day"] .day-chrome-plate {
+[data-theme="day"] .day-chrome-btn {
   background: var(--color-day-parchment);
   color: var(--color-day-ink);
   border: 1px solid var(--color-day-card-border);
   box-shadow: 0 1px 3px var(--color-day-card-shadow);
   text-shadow: none;
 }
+/* Painted plate: soft translucent parchment, no hard border. */
 [data-theme="day"] .day-chrome-plate {
-  border-radius: 4px;
-  padding: 0.25rem 0.625rem;
+  background: var(--color-day-plate-bg);
+  color: var(--color-day-ink);
+  border: 0;
+  border-radius: 10px;
+  box-shadow: 0 2px 14px var(--color-day-plate-shadow);
+  padding: 0.375rem 0.75rem;
+  text-shadow: none;
 }
 [data-theme="day"] .day-chrome-plate * {
   color: inherit;
@@ -1523,14 +1224,8 @@ body {
   max-width: 100%;
   margin-inline: auto;
 }
-/* Wordmark on a solid cream plate so it never sits on bare painted art. */
-[data-theme="day"] .site-wordmark {
-  background: var(--color-day-parchment);
-  border: 1px solid var(--color-day-card-border);
-  border-radius: 4px;
-  box-shadow: 0 1px 3px var(--color-day-card-shadow);
-  padding: 0.25rem 0.625rem;
-}
+/* Place card plaque: overrides the inline night fill, edge and glow in day. */
+
 /* Day info card: solid cream, soft shadow, bold close button. */
 [data-theme="day"] .day-panel [data-testid="day-info-card"],
 .day-panel[data-theme="day"] [data-testid="day-info-card"] {
@@ -1538,16 +1233,68 @@ body {
   box-shadow: 0 10px 32px var(--color-day-card-shadow);
 }
 [data-theme="day"] .day-info-close {
-  min-width: 2.25rem;
-  min-height: 2.25rem;
-  font-size: 1.25rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  font-size: 1.5rem;
   line-height: 1;
   font-weight: 700;
-  border-width: 2px;
-  border-color: var(--color-day-ink);
+  color: var(--color-day-ink);
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  border-radius: 9999px;
+  cursor: pointer;
 }
-[data-theme="day"] .day-chrome-menu {
-  background: var(--color-day-parchment);
+[data-theme="day"] .day-info-close:hover {
+  background: var(--color-day-close-hover);
+}
+[data-theme="day"] .day-info-close:active {
+  background: var(--color-day-close-active);
+}
+/* Header controls: one compact painted plate sized to its content. */
+
+/* Below 768px the plate is the Menu dropdown panel and keeps its full width. */
+
+/* Controls inside the group: hairline edge only, no box-in-a-box shadow. */
+
+/* Stats pill hugs its content instead of stretching across the header. */
+[data-theme="day"] [data-testid="scene-summary-line"] {
+  width: fit-content;
+  align-self: flex-start;
+}
+/* Legend hugs its content with a tighter column gap (gap-x-3 equivalent).
+   It already wears the painted plate through .day-chrome-plate. */
+[data-theme="day"] [aria-label="Lifecycle legend"] {
+  width: fit-content;
+  column-gap: 0.75rem;
+}
+/* World creatures: the button, sprite box and image all fill the slot box, so
+   the sprite and the plaque (centered on the button) share one center line. */
+[data-theme="day"] .day-sprite-anchor {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+[data-theme="day"] .day-sprite-box {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+[data-theme="day"] .day-sprite-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+}
+/* From 768px up the header never stretches its children to full width. */
+@media (min-width: 768px) {
+  [data-theme="day"] [data-testid="scene-header"] {
+    align-items: flex-start;
+  }
 }
 [data-theme="day"] .fixture-rail:enabled:hover,
 [data-theme="day"] .fixture-ledge:enabled:hover,
@@ -1578,14 +1325,14 @@ body {
 [data-theme="day"] .day-chrome-btn [class*="text-scene-fg-muted"] {
   color: var(--color-day-ink-muted);
 }
-[data-theme="day"] .day-chrome-btn span[aria-hidden="true"] {
+[data-theme="day"] .day-chrome-btn[role="switch"] span[aria-hidden="true"] {
   background: var(--color-day-card-border);
   border-color: var(--color-day-card-border);
 }
-[data-theme="day"] .day-chrome-btn[aria-checked="true"] span[aria-hidden="true"] {
+[data-theme="day"] .day-chrome-btn[role="switch"][aria-checked="true"] span[aria-hidden="true"] {
   background: var(--color-day-gold-border);
 }
-[data-theme="day"] .day-chrome-btn span[aria-hidden="true"] > span {
+[data-theme="day"] .day-chrome-btn[role="switch"] span[aria-hidden="true"] > span {
   background: var(--color-day-parchment);
 }
 
@@ -1616,6 +1363,12 @@ body {
   --tw-ring-shadow: 0 0 #0000;
   --tw-ring-offset-shadow: 0 0 #0000;
   box-shadow: none;
+}
+/* The close button gets one softer 2px ring; the extra class beats the
+   generic rule above on specificity. */
+[data-theme="day"] .day-info-close:focus-visible {
+  outline: 2px solid var(--color-day-candle-ring);
+  outline-offset: 2px;
 }
 
 /* Panels and dialogs (portalled; they carry their own data-theme="day").
@@ -1671,21 +1424,44 @@ body {
 
 /* Day landing: solid cream panels with dark ink behind every text block, and a
    warm gold primary button. */
-[data-theme="day"] .day-landing-panel {
+
+/* Famous-garden chips on the landing page: parchment pills, 44px targets.
+   The generic day :focus-visible rule supplies the candle focus ring. */
+
+/* State card: error, not-found, empty, estate error and the loading line. */
+[data-theme="day"] .day-state-card {
   background-color: var(--color-day-parchment);
-  color: var(--color-day-ink);
   border: 1px solid var(--color-day-card-border);
-  border-radius: 6px;
-  box-shadow: 0 6px 20px var(--color-day-card-shadow);
+  border-radius: 12px;
+  box-shadow: 0 8px 28px var(--color-day-card-shadow);
+  color: var(--color-day-ink);
+  padding: 1.5rem;
+  --color-crimson-200: var(--color-day-crimson-ink);
 }
-[data-theme="day"] .day-landing-input::placeholder {
-  color: var(--color-day-ink-muted);
-  opacity: 1;
+
+/* Primary ThemedButton (crimson variant). Tokens are remapped on the element
+   because the variant's "!" utilities live in a layer and beat unlayered rules. */
+[data-theme="day"] .btn2[data-variant="crimson"] {
+  --color-crimson-400: var(--color-day-gold-border);
+  --color-crimson-700: var(--color-day-gold-bg);
+  --color-crimson-500: var(--color-day-gold-hover);
+  --color-moon-100: var(--color-day-gold-ink);
 }
-[data-theme="day"] .btn2.day-landing-cta {
-  background: var(--color-day-gold-bg);
-  color: var(--color-day-gold-ink);
-  border-color: var(--color-day-gold-border);
+
+/* Secondary: the quiet crimson (tour link beside Try again). */
+[data-theme="day"] .btn2[data-variant="crimson"].day-btn-quiet {
+  --color-crimson-400: var(--color-day-card-border);
+  --color-crimson-700: var(--color-day-parchment);
+  --color-crimson-500: var(--color-day-chrome-hover);
+  --color-moon-100: var(--color-day-ink);
+}
+
+/* Header form error: pale pink on a plate is about 1.9:1. */
+
+/* Native overscroll area: an OS dark preference paints body near-black. */
+body:has(:is(#scene-root, [data-testid="themed-shell"], [data-testid="gate-scene"])[data-theme="day"]) {
+  background: var(--color-day-haze);
+  color: var(--color-day-ink);
 }
 
 /* Lights toggle cutscene (ThemeTransition). Overlay colours only. */
@@ -1700,310 +1476,53 @@ body {
   --color-tt-wash: #05060a;
 }
 /* ============================================================================
-   The Séance (Spec 4, task 11.1) — additive classes. Tokens only; animates
+   The Séance — additive classes. Tokens only; animates
    transform, opacity and filter only; no flicker above 3 per second.
    ============================================================================ */
 
-/* Focus ring: candle-400, 3px (>= 2px) on every séance control (Req 18.5). */
+/* Focus ring: candle-400, 3px (>= 2px) on every séance control. */
 [data-seance-region] :focus-visible,
 .seance-focus:focus-visible {
   outline: 3px solid var(--color-candle-400);
   outline-offset: 2px;
 }
 
-/* Facts and Actions dim while the ritual runs (Req 10.2: 0.3 to 0.6). */
+/* Facts and Actions dim while the ritual runs. */
 [data-ritual-dim] {
   opacity: 0.45;
   transition: opacity 300ms ease;
 }
 
-/* ---- Smoke_Field (Req 11.2, 11.3) -----------------------------------------
+/* ---- Smoke_Field -----------------------------------------
    No border, no radius, no tail: the field has no pseudo-element. The ragged
    edge is a child layer masked by fog-wisps; text sits in a padded inner layer
    above it so words stay in the solid centre. Fill/alpha come from the
    component via --smoke-fill and --smoke-alpha (see SpiritTranscript). */
-.smoke-field {
-  position: relative;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  isolation: isolate;
-}
-.smoke-field-ragged {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background: var(--smoke-fill, var(--color-smoke-ghost-steady));
-  opacity: var(--smoke-alpha, var(--smoke-alpha-max));
-  -webkit-mask-image: url(/art/fog-wisps.webp);
-  mask-image: url(/art/fog-wisps.webp);
-  -webkit-mask-size: 100% 100%;
-  mask-size: 100% 100%;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-}
-.smoke-field-text {
-  position: relative;
-  z-index: 1;
-  padding: 2rem 2.25rem;
-  color: var(--color-moon-100);
-  font-size: 15px;
-  line-height: 1.7;
-  text-shadow: 0 0 12px var(--glow-color, var(--color-glow-ghost));
-}
-@media (min-width: 768px) {
-  .smoke-field-text {
-    font-size: 16px;
-  }
-}
 
-/* ---- Word reveal (Req 11.4, 11.5, 11.11) ---------------------------------
+/* ---- Word reveal ---------------------------------
    Words start hidden and blurred in the "revealing" state until the component
    marks them data-revealed="true"; per-word transition-delay is inline. */
-.spirit-word {
-  display: inline-block;
-  opacity: 0;
-  filter: blur(4px);
-  transition:
-    opacity var(--motion-word-fade) ease-out,
-    filter var(--motion-word-fade) ease-out;
-}
-.spirit-word[data-revealed="true"] {
-  opacity: 1;
-  filter: blur(0);
-}
-[data-state="settled"] .spirit-word {
-  transition: none;
-  opacity: 1;
-  filter: none;
-  animation: none;
-}
 
-/* ---- Ledger and engraved cause line (Req 13.5-13.7) ----------------------- */
-.cause-engraved {
-  font-family: var(--font-narrative), Georgia, serif;
-  text-transform: none;
-  letter-spacing: normal;
-  line-height: 1.5;
-  color: var(--color-candle-tan);
-  font-size: 15px;
-}
-.ledger-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  counter-reset: ledger;
-}
-.ledger-list[data-hidden="true"],
-[data-state="revealing"] .ledger-list {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-.ledger-item {
-  counter-increment: ledger;
-  padding: 0.75rem 0 0.75rem 2.25rem;
-  position: relative;
-  border-bottom: 1px solid var(--color-plaque-border);
-}
-.ledger-item::before {
-  content: counter(ledger);
-  position: absolute;
-  left: 0;
-  font-family: var(--font-fact), ui-monospace, monospace;
-  color: var(--color-candle-400);
-}
-.ledger-title {
-  display: block;
-  color: var(--color-plaque-name);
-  font-size: 15px;
-}
-.ledger-detail {
-  display: block;
-  color: var(--color-plaque-sub);
-  font-size: 15px;
-}
-.ledger-evidence {
-  display: block;
-  font-family: var(--font-fact), ui-monospace, monospace;
-  color: var(--color-candle-tan);
-  font-size: 13px;
-}
-@media (min-width: 768px) {
-  .ledger-title,
-  .ledger-detail {
-    font-size: 16px;
-  }
-}
+/* ---- Ledger and engraved cause line ----------------------- */
 
-/* ---- Verdict card (Req 15.x via data-treatment; accent per verdict) ------- */
-.verdict-card {
-  --verdict-accent: var(--color-ghost-300);
-  padding: 1rem 1.25rem;
-  border: 1px solid var(--verdict-accent);
-  background: linear-gradient(
-    var(--color-plaque-bg-top),
-    var(--color-plaque-bg-bottom)
-  );
-  color: var(--color-plaque-name);
-}
-.verdict-card-word {
-  font-family: var(--font-heading), serif;
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
-  color: var(--verdict-accent);
-}
-.verdict-card-headline {
-  color: var(--color-plaque-sub);
-}
-.verdict-card[data-treatment="cold-light"] {
-  --verdict-accent: var(--color-ghost-300);
-  box-shadow: 0 0 18px var(--color-glow-ghost);
-}
-.verdict-card[data-treatment="candlelit"] {
-  --verdict-accent: var(--color-candle-400);
-  box-shadow: 0 0 18px var(--color-candle-tan);
-}
-.verdict-card[data-treatment="crimson-chains"] {
-  --verdict-accent: var(--color-crimson-200);
-  border-style: double;
-  border-width: 4px;
-  box-shadow: inset 0 0 14px var(--color-crimson-glow);
-}
+/* ---- Verdict card ------- */
 
-/* ---- Ritual (Req 10.4, 10.5, 10.7, 10.8, 10.14) --------------------------- */
-.ritual-dim {
-  opacity: 0.45;
-  transition: opacity 300ms ease;
-}
+/* ---- Ritual --------------------------- */
 
 /* One-shot 1.5 s surge, brightness 1.35 (inside 1.2 to 1.5). */
-@keyframes ritual-surge-ghost {
-  0% {
-    filter: brightness(1);
-    opacity: 1;
-    transform: translateY(0);
-  }
-  25% {
-    filter: brightness(1.35);
-    opacity: 0.8;
-    transform: translateY(-3px);
-  }
-  50% {
-    filter: brightness(1.35);
-    opacity: 1;
-    transform: translateY(-4px);
-  }
-  75% {
-    filter: brightness(1.35);
-    opacity: 0.85;
-    transform: translateY(-2px);
-  }
-  100% {
-    filter: brightness(1);
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-@keyframes ritual-surge-zombie {
-  0%,
-  100% {
-    filter: brightness(1);
-    transform: translateX(0);
-  }
-  20% {
-    filter: brightness(1.35);
-    transform: translateX(-3px);
-  }
-  45% {
-    filter: brightness(1.35);
-    transform: translateX(3px);
-  }
-  70% {
-    filter: brightness(1.35);
-    transform: translateX(-2px);
-  }
-}
-.ritual-surge-ghost {
-  animation: ritual-surge-ghost 1.5s ease-in-out 1 both;
-}
-.ritual-surge-zombie {
-  animation: ritual-surge-zombie 1.5s ease-in-out 1 both;
-}
-
 /* Candle flame: scale only, period 1.4 s (>= 1 s). */
-@keyframes ritual-candle-flame {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.08);
-  }
-}
-.ritual-candle-flame {
-  transform-origin: 50% 100%;
-  animation: ritual-candle-flame 1.4s ease-in-out infinite;
-}
-
 /* Smoke rising from the layer's bottom edge. */
-@keyframes ritual-smoke {
-  0% {
-    transform: translateY(20%);
-    opacity: 0;
-  }
-  30% {
-    opacity: 0.6;
-  }
-  100% {
-    transform: translateY(-40%);
-    opacity: 0;
-  }
-}
-.ritual-smoke {
-  animation: ritual-smoke 6s ease-out infinite;
-}
-
-/* ---- Reduced motion (Req 18.8, 18.9): no animation, one 200 ms fade ------- */
+/* ---- Reduced motion: no animation, one 200 ms fade ------- */
 @media (prefers-reduced-motion: reduce) {
-  .ritual-surge-ghost,
-  .ritual-surge-zombie,
-  .ritual-candle-flame,
-  .ritual-smoke,
-  .spirit-word {
-    animation: none;
-    transform: none;
-    filter: none;
-    transition: opacity var(--motion-ritual-fade-reduced) linear;
-  }
-  .ritual-smoke {
-    opacity: 0.4;
-  }
-  .ritual-dim,
-  [data-ritual-dim] {
+  
+  
+  
+[data-ritual-dim] {
     transition: opacity var(--motion-ritual-fade-reduced) linear;
   }
 }
 
-/* ---- Verdict card reduced motion (Req 15.11): single 200 ms opacity fade --- */
-@keyframes verdict-card-fade {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .verdict-card {
-    animation: verdict-card-fade var(--motion-ritual-fade-reduced) linear;
-  }
-}
-
+/* ---- Verdict card reduced motion: single 200 ms opacity fade --- */
 /* ============================================================================
    Séance visual pass: the primary control and the building ritual.
    Tokens only; transform, opacity and filter only; everything dim, slow and
@@ -2012,595 +1531,60 @@ body {
    ============================================================================ */
 
 /* ---- Primary control: ember border, ghost-300 text on night-800 ----------- */
-.seance-primary {
-  position: relative;
-  isolation: isolate;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.6rem;
-  width: 100%;
-  min-height: 44px;
-  padding: 0.5rem 1.25rem;
-  overflow: hidden;
-  background: var(--color-night-800);
-  color: var(--color-ghost-300);
-  border: 1px solid var(--color-ember-500);
-  border-radius: 6px;
-  font-family: var(--font-heading), Georgia, serif;
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  cursor: pointer;
-}
+
 /* Slow inner glow: a child layer whose opacity fades in on hover and focus. */
-.seance-primary::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  box-shadow: inset 0 0 18px 2px var(--color-ember-500);
-  opacity: 0;
-  transition: opacity var(--motion-seance-glow) ease;
-}
-.seance-primary:hover::after,
-.seance-primary:focus-visible::after {
-  opacity: 0.85;
-  animation: seance-glow-breathe var(--motion-seance-breathe) ease-in-out infinite;
-}
-@keyframes seance-glow-breathe {
-  0%,
-  100% {
-    opacity: 0.55;
-  }
-  50% {
-    opacity: 0.95;
-  }
-}
+
 /* Disabled while a séance runs: still focusable (aria-disabled), no glow. */
-.seance-primary[aria-disabled="true"] {
-  cursor: default;
-  opacity: 0.75;
-}
-.seance-primary[aria-disabled="true"]::after,
-.seance-primary[aria-disabled="true"]:hover::after,
-.seance-primary[aria-disabled="true"]:focus-visible::after {
-  opacity: 0.3;
-  animation: none;
-}
-@media (min-width: 768px) {
-  .seance-primary {
-    width: auto;
-    min-width: 16rem;
-    align-self: flex-start;
-  }
-}
 
 /* ---- Ritual stages --------------------------------------------------------- */
 /* Panel edges dim (stage 0). */
-.ritual-vignette {
-  background: radial-gradient(ellipse at 50% 40%, transparent 35%, var(--color-night-sky) 100%);
-  opacity: 0;
-  transition: opacity 1200ms ease;
-}
-.ritual-vignette[data-on="true"] {
-  opacity: 0.85;
-}
 
 /* A candle: wax and flame. The wrapper fades in (delay set inline, one at a
    time); the lean wrapper tilts it toward the portrait in stage 2. */
-.ritual-candle {
-  margin-left: -9px; /* centre the 18px candle on its ring point */
-  opacity: 0;
-  transition: opacity var(--motion-ritual-candle) ease-out;
-}
-.ritual-candle[data-lit="true"] {
-  opacity: 1;
-}
-.ritual-lean {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 18px;
-  transform-origin: 50% 100%;
-  transition: transform 1400ms ease-in-out;
-}
-.ritual-lean[data-lean="true"] {
-  transform: rotate(var(--lean, 0deg));
-}
+
 /* A soft blurred teardrop: a rounded square turned to a point, inside a box
    that carries the flicker (so the flicker's scale never fights the turn). */
-.ritual-flame {
-  position: relative;
-  width: 18px;
-  height: 28px;
-  opacity: 0.85;
-  filter: blur(1.2px);
-  transform-origin: 50% 100%;
-}
-.ritual-flame::before {
-  content: "";
-  position: absolute;
-  left: 1px;
-  bottom: 4px;
-  width: 16px;
-  height: 16px;
-  background: linear-gradient(135deg, var(--color-candle-400), var(--color-candle-300));
-  border-radius: 0 50% 50% 50%;
-  transform: rotate(45deg);
-  box-shadow: 0 0 10px 2px var(--color-ember-500);
-}
+
 /* Inner bright core of the flame. */
-.ritual-flame::after {
-  content: "";
-  position: absolute;
-  left: 6px;
-  bottom: 5px;
-  width: 6px;
-  height: 11px;
-  background: var(--color-moon-100);
-  border-radius: 50% 50% 50% 50% / 65% 65% 35% 35%;
-  opacity: 0.8;
-}
+
 /* Natural flicker while lit (not during the held stage, which has its own). */
-.ritual-flame:not([data-holding="true"]) {
-  animation: ritual-flame-flicker 1.7s ease-in-out infinite;
-}
-@keyframes ritual-flame-flicker {
-  0%,
-  100% {
-    opacity: 0.85;
-    transform: scale(1, 1);
-  }
-  25% {
-    opacity: 0.95;
-    transform: scale(0.96, 1.07);
-  }
-  55% {
-    opacity: 0.78;
-    transform: scale(1.03, 0.94);
-  }
-  80% {
-    opacity: 0.92;
-    transform: scale(0.98, 1.04);
-  }
-}
+
 /* A faint warm glow on the smoke behind the flame; it breathes with the flame. */
-.ritual-glow {
-  position: absolute;
-  left: 50%;
-  top: 14px;
-  width: 96px;
-  height: 96px;
-  margin: -48px 0 0 -48px;
-  background: radial-gradient(circle, var(--color-ember-500), transparent 70%);
-  opacity: 0.3;
-  filter: blur(6px);
-  pointer-events: none;
-  animation: ritual-glow-breathe 1.7s ease-in-out infinite;
-}
-@keyframes ritual-glow-breathe {
-  0%,
-  100% {
-    opacity: 0.28;
-    transform: scale(1);
-  }
-  25% {
-    opacity: 0.38;
-    transform: scale(1.06);
-  }
-  55% {
-    opacity: 0.22;
-    transform: scale(0.95);
-  }
-}
-.ritual-flame[data-holding="true"] {
-  animation: ritual-flame-hold var(--motion-ritual-flicker) ease-in-out infinite;
-}
-@keyframes ritual-flame-hold {
-  0%,
-  100% {
-    opacity: 0.65;
-    transform: scaleY(0.94);
-  }
-  40% {
-    opacity: 0.9;
-    transform: scaleY(1.06);
-  }
-  70% {
-    opacity: 0.72;
-    transform: scaleY(0.98);
-  }
-}
-.ritual-wick {
-  width: 2px;
-  height: 7px;
-  margin: 0 auto;
-  background: var(--color-night-sky);
-}
-.ritual-wax {
-  width: 11px;
-  height: var(--wax-h, 48px);
-  margin: 0 auto;
-  background: linear-gradient(to bottom, var(--color-moon-300), var(--color-night-sky));
-  border-radius: 45% 55% 0 0 / 18% 12% 0 0;
-  opacity: 0.6;
-  position: relative;
-}
+
 /* Soft highlight down the lit side of the wax. */
-.ritual-wax::before {
-  content: "";
-  position: absolute;
-  left: 2px;
-  top: 3px;
-  bottom: 6px;
-  width: 2px;
-  border-radius: 2px;
-  background: linear-gradient(to bottom, var(--color-candle-tan), transparent);
-  opacity: 0.7;
-}
+
 /* Two wax drips running down the side. */
-.ritual-wax::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 11px;
-  height: 16px;
-  background:
-    linear-gradient(var(--color-moon-100), var(--color-moon-100)) 1px 0 / 2px 14px no-repeat,
-    linear-gradient(var(--color-moon-100), var(--color-moon-100)) 8px 0 / 2px 8px no-repeat;
-  border-radius: 0 0 3px 3px;
-  opacity: 0.45;
-}
+
 /* Holder: a small brass dish, with the flame's light pooled on the surface beneath. */
-.ritual-holder {
-  position: relative;
-  width: 18px;
-  height: 5px;
-  margin-top: -1px;
-  background: linear-gradient(to bottom, var(--color-brass-surface-raised), var(--color-brass-surface));
-  border-radius: 1px 1px 40% 40%;
-}
-.ritual-holder::before {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 2px;
-  width: 64px;
-  height: 14px;
-  margin-left: -32px;
-  background: radial-gradient(ellipse, var(--color-ember-500), transparent 70%);
-  opacity: 0.3;
-  filter: blur(3px);
-  pointer-events: none;
-  animation: ritual-glow-breathe 1.7s ease-in-out infinite;
-}
 
 /* The repo's own creature at the centre of the ritual: slightly larger (sized
    by --portrait-size, set inline on the anchor), still dimmed to 60%, over a
    faint cold halo (a blurred radial glow, never a solid shape). Both are
    centred on a zero-size anchor using calc offsets, so nothing needs a
    transform. */
-.ritual-halo {
-  position: absolute;
-  left: calc(var(--portrait-size, 168px) * -0.9);
-  top: calc(var(--portrait-size, 168px) * -0.9);
-  width: calc(var(--portrait-size, 168px) * 1.8);
-  height: calc(var(--portrait-size, 168px) * 1.8);
-  background: radial-gradient(circle, var(--color-ghost-300), transparent 65%);
-  opacity: 0.16;
-  filter: blur(14px);
-}
-.ritual-portrait {
-  position: absolute;
-  left: calc(var(--portrait-size, 168px) / -2);
-  top: calc(var(--portrait-size, 168px) / -2);
-  width: var(--portrait-size, 168px);
-  height: var(--portrait-size, 168px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  opacity: 0.6;
-}
-.ritual-portrait > *,
-.ritual-portrait > * > span {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-.ritual-portrait img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
 
 /* Scrolled into view below the fixed site header. */
-.seance-scroll-target {
-  scroll-margin-top: var(--site-header-h);
-}
+
 /* The sticky ritual layer sits below the fixed site header, and the box is
    capped so the whole ritual (stage text included) fits on screen. */
-.ritual-layer {
-  top: var(--site-header-h);
-}
-.ritual-box {
-  max-height: calc(100dvh - var(--site-header-h) - 96px);
-}
 
 /* Smoke rises from the candles and gathers above the portrait (stage 1). */
-.ritual-smoke-rise {
-  -webkit-mask-image: linear-gradient(to bottom, transparent, black 25%, black 75%, transparent);
-  mask-image: linear-gradient(to bottom, transparent, black 25%, black 75%, transparent);
-  opacity: 0;
-  transform: translateY(18%);
-  transition:
-    opacity 1300ms ease-out,
-    transform 2600ms ease-out;
-}
-.ritual-smoke-rise[data-on="true"] {
-  opacity: 0.4;
-  transform: translateY(-4%);
-}
 
 /* Frost creeps in from the four corners (stage 2) and breathes while held. */
 /* Soft frost: a blurred radial cold tint masked by fractal noise, so the edge
    is ragged and crystalline. No straight lines or conic patterns. */
-.ritual-frost {
-  position: absolute;
-  width: 62%;
-  height: 62%;
-  opacity: 0;
-  transform: scale(0.5);
-  --frost-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400' viewBox='0 0 400 400'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.011 0.016' numOctaves='3' seed='7'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 2.4 -0.7'/%3E%3C/filter%3E%3Crect width='400' height='400' filter='url(%23n)'/%3E%3C/svg%3E");
-  background: radial-gradient(circle at var(--fx) var(--fy), var(--color-ghost-300), transparent 70%);
-  filter: blur(5px);
-  -webkit-mask-image: var(--frost-noise);
-  mask-image: var(--frost-noise);
-  -webkit-mask-size: 220% 220%;
-  mask-size: 220% 220%;
-  -webkit-mask-position: var(--mx) var(--my);
-  mask-position: var(--mx) var(--my);
-  transition:
-    opacity 2000ms ease-out,
-    transform 2600ms ease-out;
-}
-.ritual-frost[data-corner="tl"] {
-  top: 0;
-  left: 0;
-  --fx: 0%;
-  --fy: 0%;
-  --mx: 0%;
-  --my: 0%;
-  transform-origin: 0 0;
-}
-.ritual-frost[data-corner="tr"] {
-  top: 0;
-  right: 0;
-  --fx: 100%;
-  --fy: 0%;
-  --mx: 100%;
-  --my: 0%;
-  transform-origin: 100% 0;
-}
-.ritual-frost[data-corner="bl"] {
-  bottom: 0;
-  left: 0;
-  --fx: 0%;
-  --fy: 100%;
-  --mx: 0%;
-  --my: 100%;
-  transform-origin: 0 100%;
-}
-.ritual-frost[data-corner="br"] {
-  bottom: 0;
-  right: 0;
-  --fx: 100%;
-  --fy: 100%;
-  --mx: 100%;
-  --my: 100%;
-  transform-origin: 100% 100%;
-}
-.ritual-frost[data-on="true"] {
-  opacity: 0.4;
-  transform: scale(1);
-}
-.ritual-frost[data-holding="true"] {
-  animation: ritual-frost-breathe var(--motion-ritual-breathe) ease-in-out infinite;
-}
-@keyframes ritual-frost-breathe {
-  0%,
-  100% {
-    opacity: 0.4;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.32;
-    transform: scale(1.04);
-  }
-}
 
 /* The small smoke text; remounted per stage so each line fades in once. */
-.ritual-text {
-  opacity: 0;
-  text-shadow:
-    0 0 8px var(--color-night-sky),
-    0 0 20px var(--color-night-sky);
-}
-.ritual-text[data-visible="true"] {
-  animation: ritual-text-in 900ms ease-out both;
-}
-@keyframes ritual-text-in {
-  0% {
-    opacity: 0;
-    filter: blur(3px);
-  }
-  100% {
-    opacity: 0.85;
-    filter: blur(0);
-  }
-}
 
 /* Skip: jump straight to the held stage with no build-up. */
-.ritual-root[data-instant="true"] .ritual-candle,
-.ritual-root[data-instant="true"] .ritual-lean,
-.ritual-root[data-instant="true"] .ritual-smoke-rise,
-.ritual-root[data-instant="true"] .ritual-frost,
-.ritual-root[data-instant="true"] .ritual-vignette {
-  transition-duration: 0ms !important;
-  transition-delay: 0ms !important;
-}
-.ritual-root[data-instant="true"] .ritual-text[data-visible="true"] {
-  animation-duration: 200ms;
-}
 
 /* ---- Ritual exit (decorative; the ritual itself is already unmounted) ------ */
-@keyframes ritual-gutter {
-  0% {
-    opacity: 0.9;
-    transform: scaleY(1);
-  }
-  100% {
-    opacity: 0;
-    transform: scaleY(0.2);
-  }
-}
-@keyframes ritual-dissolve {
-  0% {
-    opacity: 0.85;
-    filter: blur(0);
-  }
-  100% {
-    opacity: 0;
-    filter: blur(6px);
-  }
-}
-@keyframes ritual-recede {
-  0% {
-    opacity: 0.4;
-    transform: scale(1);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(0.5);
-  }
-}
-@keyframes ritual-fade-out {
-  0% {
-    opacity: 0.4;
-  }
-  100% {
-    opacity: 0;
-  }
-}
 /* Response arrived: the flames gutter out together, the text dissolves. */
-.ritual-exit-resolved .ritual-flame {
-  animation: ritual-gutter 450ms ease-in both;
-}
-.ritual-exit-resolved .ritual-wax {
-  animation: ritual-dissolve 500ms ease-in both;
-}
+
 /* Silent result: the candles are snuffed one by one (inline --snuff-delay). */
-.ritual-exit-silent .ritual-flame {
-  animation: ritual-gutter 400ms ease-in both;
-  animation-delay: var(--snuff-delay, 0ms);
-}
-.ritual-exit-silent .ritual-wax {
-  animation: ritual-dissolve 500ms ease-in both;
-  animation-delay: var(--snuff-delay, 0ms);
-}
-@keyframes ritual-out {
-  to {
-    opacity: 0;
-  }
-}
-.ritual-exit .ritual-portrait,
-.ritual-exit .ritual-halo {
-  animation: ritual-out 600ms ease-in both;
-}
-.ritual-exit-resolved .ritual-glow {
-  animation: ritual-out 450ms ease-in both;
-}
-.ritual-exit-silent .ritual-glow {
-  animation: ritual-out 400ms ease-in both;
-  animation-delay: var(--snuff-delay, 0ms);
-}
-.ritual-exit .ritual-text {
-  animation: ritual-dissolve 500ms ease-in both;
-}
-.ritual-exit .ritual-frost[data-on="true"] {
-  animation: ritual-recede 900ms ease-in both;
-}
-.ritual-exit .ritual-smoke-rise[data-on="true"] {
-  animation: ritual-fade-out 700ms ease-in both;
-}
-.ritual-exit .ritual-vignette[data-on="true"] {
-  animation: ritual-fade-out 700ms ease-in both;
-}
 
 /* ---- Reduced motion: no movement; candles lit, text fades over 200 ms ------ */
-@keyframes ritual-text-fade {
-  0% {
-    opacity: 0;
-  }
-  100% {
-    opacity: 0.85;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ritual-flame,
-  .ritual-flame[data-holding="true"],
-  .ritual-flame:not([data-holding="true"]),
-  .ritual-glow,
-  .ritual-holder::before,
-  .ritual-frost,
-  .ritual-frost[data-holding="true"],
-  .ritual-text,
-  .ritual-exit .ritual-flame,
-  .ritual-exit .ritual-glow,
-  .ritual-exit .ritual-portrait,
-  .ritual-exit .ritual-halo,
-  .seance-primary::after,
-  .seance-primary:hover::after,
-  .seance-primary:focus-visible::after {
-    animation: none;
-  }
-  .ritual-lean,
-  .ritual-lean[data-lean="true"],
-  .ritual-smoke-rise,
-  .ritual-smoke-rise[data-on="true"],
-  .ritual-frost,
-  .ritual-frost[data-on="true"],
-  .ritual-flame {
-    transform: none;
-    transition: none;
-  }
-  .ritual-candle,
-  .ritual-vignette,
-  .seance-primary::after {
-    transition: opacity var(--motion-ritual-fade-reduced) linear;
-  }
-  .ritual-text[data-visible="true"] {
-    animation: ritual-text-fade var(--motion-ritual-fade-reduced) linear both;
-  }
-}
-
 /* ---- Landing text scrim and wordmark glow (landing-mobile-states 4.3) ------ */
-.landing-scrim {
-  background: radial-gradient(
-    ellipse at center,
-    color-mix(in srgb, var(--color-night-sky) 78%, transparent) 0%,
-    color-mix(in srgb, var(--color-night-sky) 55%, transparent) 60%,
-    transparent 100%
-  );
-}
-.wordmark-glow {
-  text-shadow:
-    0 0 12px var(--color-crimson-glow),
-    0 0 32px var(--color-crimson-glow);
-}
 
 /* Painted moon (Moon_Image) blood-red treatment: tints the transparent webp toward the bloodmoon-100 token (--color-moon-blood) when the undead outnumber the living. */
 .moon-blood {
@@ -2631,3 +1615,62 @@ body {
     );
 }
 
+/* ------------------------------------------------------------------ */
+/* Post-hackathon polish                                               */
+/* ------------------------------------------------------------------ */
+
+/* Estate-map representatives: the 140px art box is tuned for big boards. On
+   laptop-sized or short boards the three sprites overlap each other and the
+   neighbouring cards, so shrink them from their feet (the reserved height is
+   unchanged, so the cards don't move). */
+.estate-reps {
+  transform-origin: bottom center;
+}
+@media (max-width: 1365px), (max-height: 820px) {
+  .estate-reps { scale: 0.82; }
+}
+@media (max-width: 1180px), (max-height: 780px) {
+  .estate-reps { scale: 0.68; gap: 0; }
+}
+
+/* Landing hero: one soft card for the wordmark and both taglines. */
+
+/* Landing footer: a slim pill instead of a full-width card for one line. */
+
+
+
+/* Estate map place hover cues (class built as `place-cue-${place}`). */
+.place-cue-sky:focus-visible,
+.place-cue-ground:focus-visible {
+  filter: drop-shadow(0 0 12px var(--color-brass-glow)) brightness(1.15);
+}
+.place-cue-gate:focus-visible {
+  filter: brightness(1.1);
+  transform: translate3d(0, -3px, 0);
+}
+.place-cue-crypt:focus-visible {
+  filter: drop-shadow(0 0 12px var(--light-crypt-glow)) brightness(1.15);
+  animation: lantern-flicker var(--motion-lantern-flicker) ease-in-out infinite;
+}
+.place-cue-sky:hover,
+  .place-cue-ground:hover {
+    filter: drop-shadow(0 0 12px var(--color-brass-glow)) brightness(1.15);
+  }
+.place-cue-gate:hover {
+    filter: brightness(1.1);
+    transform: translate3d(0, -3px, 0);
+  }
+.place-cue-crypt:hover {
+    filter: drop-shadow(0 0 12px var(--light-crypt-glow)) brightness(1.15);
+    animation: lantern-flicker var(--motion-lantern-flicker) ease-in-out infinite;
+  }
+/* Empty place: unlit lantern, desaturated art (filter, never faded text). */
+.place-cue-unlit {
+  filter: grayscale(0.7) brightness(0.8);
+}
+@media (prefers-reduced-motion: reduce) {
+  .place-cue-crypt:hover,
+  .place-cue-crypt:focus-visible {
+    animation: none !important;
+  }
+}

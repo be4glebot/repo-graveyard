@@ -9,19 +9,19 @@
  * normalized pointer offset from the root's centre in the inclusive range
  * `[-1, 1]` — directly onto the root element with `style.setProperty`. Layers
  * read those vars purely in CSS (`translate3d(calc(var(--px) * Npx), ...)`),
- * so a `pointermove` never triggers a re-render (Req 2.3, 2.4).
+ * so a `pointermove` never triggers a re-render.
  *
  * How it stays cheap and correct:
  *
- *   - **rAF coalescing (Req 2.2).** A `pointermove` does not write
+ *   - **rAF coalescing.** A `pointermove` does not write
  *     immediately; it stashes the latest event and, only if no frame is
  *     already pending, schedules exactly one `requestAnimationFrame(tick)`.
  *     Any further moves before that frame runs simply overwrite the stashed
  *     event, so a burst of moves collapses into a single scheduled update.
  *   - **The tick** reads the root's `getBoundingClientRect()`, maps the
  *     pointer to `[-1, 1]` on each axis relative to the root centre, clamps to
- *     the range, and writes `--px` / `--py` (Req 2.3).
- *   - **Gating (Req 2.6, 2.7).** The pointer listener is attached ONLY when
+ *     the range, and writes `--px` / `--py`.
+ *   - **Gating.** The pointer listener is attached ONLY when
  *     `reducedMotion` is inactive AND the device reports a fine pointer with
  *     hover (`(hover: hover) and (pointer: fine)` — the same query the lantern
  *     uses). When reduced motion is active, or on a coarse / no-hover device,
@@ -35,8 +35,6 @@
  * The hook deliberately re-subscribes when `reducedMotion` flips (or on mount)
  * so turning reduced motion off starts parallax and turning it on stops it,
  * matching the media-query-change behaviour of the other scene effects.
- *
- * Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7
  */
 
 import { useEffect, type RefObject } from "react";
@@ -45,7 +43,7 @@ export interface UseParallaxOptions {
   /**
    * Mirror of `SceneView`'s reduced-motion state. While `true`, pointer
    * parallax is disabled entirely: no listener, no scheduled frame, and
-   * `--px` / `--py` are left unchanged (Req 2.6).
+   * `--px` / `--py` are left unchanged.
    */
   reducedMotion: boolean;
   /**
@@ -60,7 +58,7 @@ export interface UseParallaxOptions {
 /** The media query gating pointer parallax: a fine pointer with hover. This is
  *  the same query the lantern uses to choose lantern vs static vignette, so
  *  fine+hover devices get parallax + lantern while coarse / no-hover devices
- *  get the idle drift and the static vignette (Req 2.7). */
+ *  get the idle drift and the static vignette. */
 const FINE_POINTER_QUERY = "(hover: hover) and (pointer: fine)";
 
 /** Window event dispatched after each parallax frame writes `--px`/`--py`. */
@@ -112,7 +110,7 @@ export function useParallax(
       return;
     }
 
-    // Reduced motion disables pointer parallax outright (Req 2.6).
+    // Reduced motion disables pointer parallax outright.
     if (reducedMotion) {
       return;
     }
@@ -123,7 +121,7 @@ export function useParallax(
     }
 
     // Only fine+hover pointers get parallax; coarse / no-hover devices keep the
-    // existing idle drift and no listener is attached (Req 2.7).
+    // existing idle drift and no listener is attached.
     if (!window.matchMedia(FINE_POINTER_QUERY).matches) {
       return;
     }
@@ -136,7 +134,7 @@ export function useParallax(
 
     // The coalesced update: read the root rect, normalize the pointer to
     // [-1, 1] per axis relative to the root centre, clamp, and write the vars
-    // (Req 2.3). No setState, so no re-render (Req 2.4).
+    //. No setState, so no re-render.
     const tick = (): void => {
       frame = 0;
       const event = pending;
@@ -163,7 +161,7 @@ export function useParallax(
 
     // Stash the latest event and schedule exactly one frame if none is pending.
     // Further moves before the frame runs overwrite `pending`, collapsing the
-    // burst into a single scheduled update (Req 2.2 coalescing).
+    // burst into a single scheduled update.
     const onPointerMove = (event: PointerEvent): void => {
       pending = event;
       if (frame === 0) {

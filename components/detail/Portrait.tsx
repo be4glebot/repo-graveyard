@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Decorative portrait of the open repo's creature (Req 10.2, 17.2).
+ * Decorative portrait of the open repo's creature.
  *
  * Reuses the shared `Creature` shell in `decorative` mode: aria-hidden, no
  * button, no tab stop. While the séance ritual runs the creature carries the
@@ -10,7 +10,6 @@
  */
 
 import Creature from "@/components/creatures/Creature";
-import { ritualSurgeClass } from "@/components/seance/Ritual";
 import type { LifecycleState } from "@/lib/lifecycle";
 
 export interface PortraitProps {
@@ -31,12 +30,12 @@ export default function Portrait({
     <div
       aria-hidden="true"
       data-testid="detail-portrait"
-      className="flex justify-center px-4 pt-1"
+      data-ritual={ritual ? "" : undefined}
+      className="detail-portrait"
     >
       <Creature
         decorative
         row={{ name, url: "", state, daysQuiet: 0, decayLevel }}
-        animationClassName={ritual ? ritualSurgeClass(state) : undefined}
       />
     </div>
   );

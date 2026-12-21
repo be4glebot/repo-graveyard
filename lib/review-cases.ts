@@ -5,8 +5,6 @@
  *
  * Decay levels follow `LIFECYCLE_CONFIG` (ghost bounds 14/30/60, ghost < 90
  * days quiet); tombstones and coffins carry no decay level.
- *
- * Requirements: 20.3, 20.1
  */
 
 import { type GraveyardRow } from "./graveyard-view";

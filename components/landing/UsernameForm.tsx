@@ -3,25 +3,18 @@
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState, type FormEvent } from "react";
 
-import ThemedButton from "@/components/ui/ThemedButton";
 import { LANDING_COPY } from "@/lib/landing-copy";
 import { validateUsernameInput } from "@/lib/username";
 
 /**
- * Landing-page username form. Renders a labeled text input and a submit button
- * inside a native `<form>`, so both Enter-in-input and button activation submit
- * and the Tab order is input then button.
- *
- * On submit the value is trimmed and validated: an empty value shows the
- * "required" message, an invalid value shows the invalid-format message, and a
- * valid value navigates to `/g/{username}`.
- *
- * Requirements: 9.1, 9.2, 9.3, 9.4, 9.5
+ * Landing username form. A native <form>, so Enter and the button both submit.
+ * The value is trimmed and validated; a valid name navigates to /g/{username}.
  */
 export default function UsernameForm() {
   const router = useRouter();
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
 
   const inputRef = useRef<HTMLInputElement>(null);
   const inputId = useId();
@@ -30,32 +23,35 @@ export default function UsernameForm() {
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const result = validateUsernameInput(value);
-
     if (!result.ok) {
-      // Keep the typed value; return focus to the input.
       setError(result.message);
       inputRef.current?.focus();
       return;
     }
-
     setError(null);
+    setPending(true);
     router.push(`/g/${encodeURIComponent(result.username)}`);
   }
 
   const hasError = error !== null;
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-2">
-      <label htmlFor={inputId} className="font-ui text-sm font-medium text-day-ink">
+    <form onSubmit={handleSubmit} noValidate className="w-full">
+      <label htmlFor={inputId} className="sr-only">
         {LANDING_COPY.usernameLabel}
       </label>
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+      <div className="landing-search">
+        <span aria-hidden="true" className="landing-search-prefix">
+          github.com/
+        </span>
         <input
           ref={inputRef}
           id={inputId}
           name="username"
           type="text"
           autoComplete="off"
+          autoCapitalize="off"
+          spellCheck={false}
           value={value}
           onChange={(event) => {
             setValue(event.target.value);
@@ -64,14 +60,14 @@ export default function UsernameForm() {
           aria-invalid={hasError}
           aria-describedby={hasError ? errorId : undefined}
           placeholder={LANDING_COPY.usernamePlaceholder}
-          className="w-full rounded-md border border-day-card-border bg-day-chrome-hover px-3 font-ui py-2 text-day-ink day-landing-input focus:outline-none sm:w-64"
+          className="landing-search-input"
         />
-        <ThemedButton type="submit" variant="iron" className="day-landing-cta">
-          {LANDING_COPY.submit}
-        </ThemedButton>
+        <button type="submit" className="ui-btn ui-btn-primary ui-btn-lg" disabled={pending}>
+          {pending ? "Opening…" : LANDING_COPY.submit}
+        </button>
       </div>
       {hasError ? (
-        <p id={errorId} role="alert" className="font-ui text-sm text-day-crimson-ink">
+        <p id={errorId} role="alert" className="mt-2 text-left font-ui text-sm text-crimson-200">
           {error}
         </p>
       ) : null}

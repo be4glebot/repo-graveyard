@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { buildKiroPrompt, buildReviveBrief, DATA_NOTICE } from "@/lib/revive-brief";
+import { buildClaudePrompt, buildReviveBrief, DATA_NOTICE } from "@/lib/revive-brief";
 import { seanceResponseSchema, type SeanceResult } from "@/lib/seance-schema";
 import { TRUNCATION_MARKER, RESULT_CAP } from "../src/cap";
 import { OWNER_PATTERN_TEXT, REPO_PATTERN_TEXT } from "../src/validate";
@@ -263,14 +263,14 @@ describe("tool fixtures", () => {
 });
 
 describe("get_revival_brief embedding", () => {
-  it("embeds REVIVAL.md and the Kiro prompt byte for byte", async () => {
+  it("embeds REVIVAL.md and the Claude Code prompt byte for byte", async () => {
     const r0 = result();
     const h = await setup({ respond: app({ seance: () => seanceOk(r0) }) });
     const r = await call(h, "get_revival_brief", { owner: "octocat", repo: "api-server" });
     expect(r.isError).toBe(false);
     const facts = { owner: "octocat", repo: "api-server", state: "ghost" as const };
     const brief = buildReviveBrief(r0, facts);
-    const prompt = buildKiroPrompt(r0, facts);
+    const prompt = buildClaudePrompt(r0, facts);
     const fence = (s: string) =>
       "`".repeat(Math.max(3, Math.max(0, ...(s.match(/`+/g) ?? []).map((x) => x.length)) + 1));
     const bf = fence(brief);
@@ -284,7 +284,7 @@ describe("get_revival_brief embedding", () => {
         `${bf}markdown`,
         brief,
         bf,
-        "Kiro prompt",
+        "Claude Code prompt",
         pf,
         prompt,
         pf,

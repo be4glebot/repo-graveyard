@@ -1,4 +1,4 @@
-import { DATA_NOTICE, buildKiroPrompt, buildReviveBrief, sanitiseInline } from "@/lib/revive-brief";
+import { DATA_NOTICE, buildClaudePrompt, buildReviveBrief, sanitiseInline } from "@/lib/revive-brief";
 import type { SeanceResult } from "@/lib/seance-schema";
 import type { GraveyardPayload, RepoEntry, State } from "./payload";
 
@@ -183,7 +183,7 @@ export function formatBriefOk(
   }
   const facts = { owner, repo, state };
   const brief = buildReviveBrief(r, facts);
-  const prompt = buildKiroPrompt(r, facts);
+  const prompt = buildClaudePrompt(r, facts);
   const briefFence = fenceFor(brief);
   const promptFence = fenceFor(prompt);
   return {
@@ -196,7 +196,7 @@ export function formatBriefOk(
       `${briefFence}markdown`,
       brief,
       briefFence,
-      "Kiro prompt",
+      "Claude Code prompt",
       promptFence,
       prompt,
       promptFence,

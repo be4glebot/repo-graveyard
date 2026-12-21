@@ -1,72 +1,72 @@
-import {
-  UnifrakturMaguntia,
-  Cinzel,
-  IM_Fell_English,
-  Inter,
-  JetBrains_Mono,
-  Fraunces,
-} from "next/font/google";
+import localFont from "next/font/local";
 
 /**
- * The five self-hosted scene faces (Req 7.1, 8.2, 14.2). Each is loaded through
- * `next/font/google` with `display: "swap"` so text never goes invisible while
- * the face downloads, and each exposes a role-named CSS variable that
- * `app/globals.css` wires into its `@theme` font tokens:
+ * Self-hosted type (SIL OFL files in app/fonts), so builds never depend on a
+ * font CDN. Each face exposes a role-named CSS variable used by the theme:
  *
- *   --font-wordmark    UnifrakturMaguntia  → the "Repo Graveyard" wordmark
- *   --font-heading     Cinzel              → headings and labels
- *   --font-narrative   IM Fell English     → narrative copy and whispers
- *   --font-ui          Inter               → general UI chrome
- *   --font-fact        JetBrains Mono      → facts, numbers, repo names
- *
- * Loading via `next/font` self-hosts the files and reserves metrics up front,
- * so there is no layout shift and no third-party font request at runtime.
+ *   --font-wordmark    UnifrakturMaguntia  wordmark only
+ *   --font-heading     Cinzel              display headings and eyebrows
+ *   --font-narrative   IM Fell English     the spirits' voices, whispers
+ *   --font-ui          Inter               all UI chrome
+ *   --font-fact        JetBrains Mono      repo names, numbers, evidence
+ *   --font-day-display Fraunces            day-mode display face
  */
 
-export const fontWordmark = UnifrakturMaguntia({
+export const fontWordmark = localFont({
   variable: "--font-wordmark",
-  weight: "400",
-  subsets: ["latin"],
+  src: [{ path: "./fonts/unifrakturmaguntia-latin-400-normal.woff2", weight: "400" }],
   display: "swap",
 });
 
-export const fontHeading = Cinzel({
+export const fontHeading = localFont({
   variable: "--font-heading",
-  subsets: ["latin"],
+  src: [
+    { path: "./fonts/cinzel-latin-400-normal.woff2", weight: "400" },
+    { path: "./fonts/cinzel-latin-500-normal.woff2", weight: "500" },
+    { path: "./fonts/cinzel-latin-600-normal.woff2", weight: "600" },
+    { path: "./fonts/cinzel-latin-700-normal.woff2", weight: "700" },
+  ],
   display: "swap",
 });
 
-export const fontNarrative = IM_Fell_English({
+export const fontNarrative = localFont({
   variable: "--font-narrative",
-  weight: "400",
-  style: ["normal", "italic"],
-  subsets: ["latin"],
+  src: [
+    { path: "./fonts/im-fell-english-latin-400-normal.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/im-fell-english-latin-400-italic.woff2", weight: "400", style: "italic" },
+  ],
   display: "swap",
 });
 
-export const fontUi = Inter({
+export const fontUi = localFont({
   variable: "--font-ui",
-  subsets: ["latin"],
+  src: [
+    { path: "./fonts/inter-latin-400-normal.woff2", weight: "400" },
+    { path: "./fonts/inter-latin-500-normal.woff2", weight: "500" },
+    { path: "./fonts/inter-latin-600-normal.woff2", weight: "600" },
+  ],
   display: "swap",
 });
 
-export const fontFact = JetBrains_Mono({
+export const fontFact = localFont({
   variable: "--font-fact",
-  subsets: ["latin"],
+  src: [
+    { path: "./fonts/jetbrains-mono-latin-400-normal.woff2", weight: "400" },
+    { path: "./fonts/jetbrains-mono-latin-500-normal.woff2", weight: "500" },
+  ],
   display: "swap",
 });
 
-/**
- * Day display face: a soft storybook serif that replaces the blackletter
- * wordmark when Lights on is active (--font-day-display).
- */
-export const fontDayDisplay = Fraunces({
+export const fontDayDisplay = localFont({
   variable: "--font-day-display",
-  subsets: ["latin"],
+  src: [
+    { path: "./fonts/fraunces-latin-400-normal.woff2", weight: "400" },
+    { path: "./fonts/fraunces-latin-600-normal.woff2", weight: "600" },
+  ],
   display: "swap",
 });
 
-/** All scene font CSS-variable classes, space-joined for the <html> className. */
+/** All font CSS-variable classes, space-joined for the <html> className. */
 export const sceneFontVariables = [
   fontDayDisplay.variable,
   fontWordmark.variable,

@@ -9,12 +9,12 @@
  * and dimmed by its depth-band `brightness`, with exactly `round(n / 3)`
  * creatures horizontally mirrored. A single plaque layer, stacked above every
  * creature and above the near fog, carries one `Plaque` per creature so names
- * always read on top of the scene (Req 5.1, 5.8, 5.11).
+ * always read on top of the scene.
  *
- * `DepthRows.tsx` is intentionally retained (Req 8.2/8.3); this component is
+ * `DepthRows.tsx` is intentionally retained; this component is
  * simply the new renderer `PlaceView` points at.
  *
- * ## Two stacked layers (Req 5.11)
+ * ## Two stacked layers
  *
  *   1. **Creatures layer (z 20).** Each creature is absolutely positioned at
  *      `left: x * 100%` / `top: y * 100%`, centred on that point, scaled by
@@ -22,7 +22,7 @@
  *      gets `scaleX(-1)` applied **only to the creature image** — never to the
  *      plaque — so a flipped creature still has a left-to-right-readable name.
  *      Ground tombstones additionally rotate by the record's seeded `tilt`
- *      (Req 5.8). Creatures keep their existing per-creature motion components.
+ *. Creatures keep their existing per-creature motion components.
  *   2. **Plaque layer (z 30).** A sibling layer rendered *after* the creatures
  *      layer, so it paints above both the creatures (z 20) and the near fog
  *      `Fog_Thin` (z 25). One `Plaque` per creature, positioned at the same `x`
@@ -32,7 +32,7 @@
  * (`Creature`) re-enables pointer events on its own interactive button so
  * clicks still land on creatures and nothing else swallows them.
  *
- * ## Width branch + gate wander (task 8.2, Req 5.9/5.10/5.12–5.14)
+ * ## Width branch + gate wander
  *
  * A `ResizeObserver` reads the plot container's width (SSR-guarded; defaults to
  * the ≥768px scatter branch until measured). At **≥ `MOBILE_BREAKPOINT` (768)**
@@ -41,7 +41,7 @@
  * creatures alternate between a left and a right column and every creature gets
  * its own vertical slot, so no two plaque rectangles ever share both an
  * x-band and a y-band — guaranteeing no plaque overlap on narrow viewports the
- * same way the scatter grid does on wide ones (Req 5.10). Scale, brightness,
+ * same way the scatter grid does on wide ones. Scale, brightness,
  * mirrored, and tilt still come from the same `scatterLayout` record so the
  * data encoding is identical in both branches.
  *
@@ -49,12 +49,10 @@
  * get a `translateX`-only horizontal **wander** — displacement 8–24px around
  * their placed `x`, with a per-creature seeded duration 7–12s and seeded start
  * delay — applied on a dedicated wrapper *outside* the creature's own motion so
- * it never touches the mirror flip or the plaque (Req 5.12, 9.1). Decay 1–4
+ * it never touches the mirror flip or the plaque. Decay 1–4
  * zombies keep their existing lurch/twitch (their creature component is
  * unchanged). With `reducedMotion` active the wander class is omitted so fresh
- * zombies render at their placed `x` with no wander (Req 5.14).
- *
- * Requirements: 5.1, 5.8, 5.9, 5.10, 5.11, 5.12, 5.13, 5.14, 9.1
+ * zombies render at their placed `x` with no wander.
  */
 
 import {
@@ -75,6 +73,7 @@ import {
   CREATURE_BASE_SIZE,
   DEPTH_ROWS,
   COMPACT_CHROME_FALLBACK_PX,
+  compactTopFallbackPx,
   stageBand,
   GHOST_DECAY_WORDS,
   ZOMBIE_DECAY_WORDS,
@@ -123,7 +122,7 @@ const CREATURE_BY_STATE: Record<
   coffin: Coffin,
 };
 
-// --- Seeded wander parameters for fresh gate zombies (Req 5.12) ------------
+// --- Seeded wander parameters for fresh gate zombies ------------
 //
 // The wander displacement (8-24px), duration (7-12s), and start delay are
 // derived deterministically from the creature name via a tiny inline string
@@ -131,11 +130,11 @@ const CREATURE_BY_STATE: Record<
 // library). This mirrors `scatterLayout`'s per-name seeding without widening
 // the estate-view export surface; only the gate fresh-zombie branch uses it.
 
-/** Wander displacement bounds in px around the placed `x` (Req 5.12). */
+/** Wander displacement bounds in px around the placed `x`. */
 const WANDER_DX_MIN = 8;
 const WANDER_DX_MAX = 24;
 
-/** Wander cycle duration bounds in seconds (Req 5.12). */
+/** Wander cycle duration bounds in seconds. */
 const WANDER_DUR_MIN = 7;
 const WANDER_DUR_MAX = 12;
 
@@ -182,7 +181,7 @@ function wanderSeeds(name: string): [number, number, number] {
 /**
  * Builds the seeded `--wander-*` CSS variables for a fresh gate zombie named
  * `name`: a displacement in [8, 24]px, a duration in [7, 12]s, and a start
- * delay in [0, WANDER_DELAY_MAX]s, all deterministic in `name` (Req 5.12).
+ * delay in [0, WANDER_DELAY_MAX]s, all deterministic in `name`.
  */
 function wanderVars(name: string): WanderVars {
   const [dxU, durU, delayU] = wanderSeeds(name);
@@ -200,7 +199,7 @@ function wanderVars(name: string): WanderVars {
  * Whether a row is a FRESH zombie (decay level 0) — the only rows that wander at
  * the gate. A null / non-finite / negative level is treated as fresh (0),
  * mirroring `Zombie`'s own decay clamp so art and motion agree. Decay 1–4 keep
- * their existing lurch/twitch (Req 5.13).
+ * their existing lurch/twitch.
  */
 function isFreshZombie(row: GraveyardRow): boolean {
   if (row.state !== "zombie") {
@@ -258,7 +257,22 @@ export interface DepthScatterProps {
  * threshold recomputed); the risen, tombstones, and coffins show a fixed state
  * word. Total: an out-of-band or null `decayLevel` falls back to the state.
  */
-function plaqueSub(row: GraveyardRow, theme: Theme): string {
+export function plaqueSub(row: GraveyardRow, theme: Theme): string {
+  // Day shows no decay: one category word per state.
+  if (theme === "day") {
+    switch (row.state) {
+      case "ghost":
+        return dayCopy(theme, "count.ghost.one");
+      case "zombie":
+        return dayCopy(theme, "count.zombie.one");
+      case "risen":
+        return dayCopy(theme, "count.risen.one");
+      case "tombstone":
+        return dayCopy(theme, "plaque.tombstone");
+      case "coffin":
+        return dayCopy(theme, "plaque.coffin");
+    }
+  }
   switch (row.state) {
     case "ghost":
       return decayWordOr(GHOST_DECAY_WORDS, row.decayLevel, "ghost");
@@ -420,10 +434,7 @@ export default function DepthScatter({
         : 812;
   const fallbackBand = stageBand(
     layoutH,
-    COMPACT_CHROME_FALLBACK_PX.header +
-      COMPACT_CHROME_FALLBACK_PX.returnLink +
-      COMPACT_CHROME_FALLBACK_PX.titleBlock +
-      COMPACT_CHROME_FALLBACK_PX.chips,
+    compactTopFallbackPx(theme),
     layoutH - COMPACT_CHROME_FALLBACK_PX.bottomBar,
   );
   const bandTop = compactBand?.top ?? fallbackBand.top;
@@ -551,7 +562,7 @@ export default function DepthScatter({
           }
           const Creature = CREATURE_BY_STATE[row.state];
           // The flip and (ground-only) tilt live on the creature image wrapper
-          // so the plaque \u2014 a separate layer \u2014 is never mirrored (Req 5.11).
+          // so the plaque \u2014 a separate layer \u2014 is never mirrored.
           // Mirroring applies ONLY to ghosts and zombies (sky / gate); tombstones
           // and coffins carry text and locks that must never read backwards, so
           // the `mirrored` flag is ignored on ground and crypt (visual fix 2C).
@@ -562,7 +573,7 @@ export default function DepthScatter({
           // so the rendered creature never grows taller than its row allows.
           const creatureTransform = `scale(${r.effectiveScale})${mirror}${tilt}`;
 
-          // Gate fresh-zombie wander (Req 5.12\u20135.14): decay-0 zombies at the
+          // Gate fresh-zombie wander: decay-0 zombies at the
           // gate wander horizontally when reduced motion is inactive.
           const wander = isGate && !reducedMotion && isFreshZombie(row);
 
@@ -591,7 +602,12 @@ export default function DepthScatter({
               >
                 <div
                   className="pointer-events-auto"
-                  style={{ transform: creatureTransform }}
+                  style={{
+                    transform: creatureTransform,
+                    // Compact: keep the scaled sprite's bottom on the feet line
+                    // so the DOM matches the layout's sprite rect.
+                    ...(isMobile ? { transformOrigin: "50% 100%" } : null),
+                  }}
                 >
                   <Creature
                     row={row}

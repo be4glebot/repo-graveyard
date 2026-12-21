@@ -7,8 +7,8 @@
  * the Scene root by the rAF pointer loop) and the per-layer `--f-far` /
  * `--f-mid` / `--f-fg` factors, so each plate displaces by a strictly
  * increasing amount (bg-far < mg-fence < fg-frame) for the same pointer offset
- * (Req 2.3). The idle drift is layered on a wrapper via `.layer-idle-drift`
- * so it is additive to the pointer-driven translation (Req 2.4).
+ *. The idle drift is layered on a wrapper via `.layer-idle-drift`
+ * so it is additive to the pointer-driven translation.
  *
  * This component is purely presentational: it holds no state and reads no
  * clock. Pointer parallax is driven entirely through CSS custom properties the
@@ -17,13 +17,11 @@
  * be a client component.
  *
  * Every plate carries a `brightness(≤0.6)` filter so the backdrop stays darker
- * than the creatures (Req 2.5). All colors come from `@theme` tokens; no
+ * than the creatures. All colors come from `@theme` tokens; no
  * hardcoded hex appears here. The art assets are the single source of the plate
  * imagery; a plate whose asset fails to load degrades to its token-based
  * gradient fallback with no broken-image placeholder, and the remaining layers
- * still render (Req 2.2).
- *
- * Requirements: 2.3, 2.5
+ * still render.
  */
 
 "use client";
@@ -64,14 +62,14 @@ export default function Backdrop({ className }: BackdropProps) {
       )}
 
       {/* bg-far: opaque sky/castle/hills plate, farthest back, least motion.
-          The largest above-the-fold image: `priority`, and `sizes` of 106vw
+          The largest above-the-fold image: `priority` (FadeArt, which forwards it to next/image as `preload`), and `sizes` of 106vw
           because the plate is `-inset-[3%]` (106% of the viewport width). */}
       <div className="layer-idle-drift absolute inset-0">
         <div
           data-testid="backdrop-bg-far"
           className="layer-bg-far absolute -inset-[3%]"
           style={{
-            // Keep the backdrop darker than the creatures (Req 2.5).
+            // Keep the backdrop darker than the creatures.
             filter: themeFilter(theme, "brightness(0.6)", "--art-filter-ground"),
           }}
         >
@@ -93,7 +91,7 @@ export default function Backdrop({ className }: BackdropProps) {
           style={{ filter: themeFilter(theme, "brightness(0.5)", "--art-filter-fence") }}
         >
           {/* Tiled fence repeated horizontally to fill at least the viewport
-              width (Req 2.1). */}
+              width. */}
           <div
             className="absolute inset-0 bg-repeat-x"
             style={{

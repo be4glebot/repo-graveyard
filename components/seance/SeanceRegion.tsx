@@ -1,36 +1,22 @@
 "use client";
 
 /**
- * Seance_Region: the AI section of the detail panel.
- *
- * Sharing `useSeance` (for task 12.1, DetailPanel)
- * ------------------------------------------------
- * The "Hold a séance" control lives in the Actions slot while the result view
- * lives here, so both need the same hook instance. The pair share it through
- * a small context:
+ * Séance region: the launcher in the detail panel and the chamber it opens.
  *
  *   <SeanceProvider owner repo fixture isFixture reduced>
- *     ...Actions section: <SeanceButton />            (reads the context)
- *     ...AI section:      <SeanceRegion repo state decayLevel reduced
- *                           owner onRitualChange escapeClaimRef />
+ *     ...Actions section: <SeanceButton />     (opens the chamber)
+ *     ...below the facts: <SeanceRegion … />   (mounts the chamber; shows the
+ *                                               last verdict once it is closed)
  *   </SeanceProvider>
  *
- * `SeanceButton` renders `SeanceControl` wired to the shared hook. Use
- * `useSeanceContext()` for anything else (e.g. `close()` when the panel
- * closes or the repo changes; the provider also closes on unmount).
- * Remount the provider (key it by owner/repo) when the open repo changes.
+ * The chamber (SeanceChamber.tsx) is a full-screen portal. It opens whenever
+ * a séance starts and stays until closed. Closing mid-ritual abandons the
+ * séance; closing during or after the reveal keeps the result, which the
+ * panel then summarises with a way back into the transcript.
  *
- * Escape claim: pass the panel's `escapeClaimRef`. The region sets
- * `ref.current` to a function that skips a running ritual or settles a running
- * reveal and returns true; otherwise it returns false and the panel closes.
- * A ritual that was already skipped (still awaiting a result) returns false so
- * Escape never traps the user.
- *
- * `onRitualChange(true|false)` fires as the ritual starts and ends so the
- * panel can set `data-ritual-dim` on facts/actions and the portrait surge.
- *
- * Requirements: 8.5, 8.6, 9.6, 10.9-10.11, 11.10, 15.1, 15.10, 18.1-18.3,
- * 18.6, 18.9
+ * Escape claim: while the chamber is open it handles Escape itself (window,
+ * capture phase); the claim also returns true then, so the panel never closes
+ * underneath it. With the chamber closed the claim returns false.
  */
 
 import {
@@ -38,35 +24,45 @@ import {
   useCallback,
   useContext,
   useEffect,
-  useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type MutableRefObject,
   type ReactNode,
+  type RefObject,
 } from "react";
+import { AnimatePresence } from "framer-motion";
 import { useSeance, type UseSeance } from "./useSeance";
 import { SeanceControl } from "./SeanceControl";
-import { SilentFallback, VeilState, WeakGhostState } from "./SeanceStates";
-import Ritual from "./Ritual";
-import RitualExit from "./RitualExit";
-import { useRitualStage } from "./useRitualStage";
-import { useRitualExit } from "./useRitualExit";
-import { ritualStageText } from "@/lib/seance-ritual";
-import SpiritTranscript from "./SpiritTranscript";
-import CauseOfDeath from "./CauseOfDeath";
-import { causeHeading } from "@/lib/seance-schema";
-import LedgerList from "./LedgerList";
-import { VerdictCard } from "./VerdictCard";
-import { KiroSlot } from "./KiroSlot";
-import { CopyTranscriptButton } from "./CopyTranscriptButton";
+import SeanceChamber from "./SeanceChamber";
+import { VerdictGlyph } from "./ResultParts";
+import { ritualLines, type RitualClueFacts } from "@/lib/seance-ritual";
+import { VERDICT_COPY } from "@/lib/seance-transcript";
 
 /* ---- Shared hook context -------------------------------------------------- */
 
+interface ChamberControl {
+  triggerRef: RefObject<HTMLButtonElement | null>;
+  /** Attempt the visitor closed the chamber on (0: none). */
+  dismissedFor: number;
+  setDismissedFor: (attemptId: number) => void;
+  /** Reopened on a finished séance (no replay). */
+  reopened: boolean;
+  setReopened: (v: boolean) => void;
+}
+
 const SeanceContext = createContext<UseSeance | null>(null);
+const ChamberContext = createContext<ChamberControl | null>(null);
 
 export function useSeanceContext(): UseSeance {
   const ctx = useContext(SeanceContext);
   if (!ctx) throw new Error("useSeanceContext requires a SeanceProvider");
+  return ctx;
+}
+
+function useChamberControl(): ChamberControl {
+  const ctx = useContext(ChamberContext);
+  if (!ctx) throw new Error("useChamberControl requires a SeanceProvider");
   return ctx;
 }
 
@@ -79,53 +75,41 @@ export interface SeanceProviderProps {
   children: ReactNode;
 }
 
-export function SeanceProvider({
-  owner,
-  repo,
-  fixture,
-  isFixture,
-  reduced,
-  children,
-}: SeanceProviderProps) {
+export function SeanceProvider({ owner, repo, fixture, isFixture, reduced, children }: SeanceProviderProps) {
   const seance = useSeance({ owner, repo, fixture, isFixture, reduced });
-  return <SeanceContext.Provider value={seance}>{children}</SeanceContext.Provider>;
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const [dismissedFor, setDismissedFor] = useState(0);
+  const [reopened, setReopened] = useState(false);
+  const control = useMemo(
+    () => ({ triggerRef, dismissedFor, setDismissedFor, reopened, setReopened }),
+    [dismissedFor, reopened],
+  );
+  return (
+    <SeanceContext.Provider value={seance}>
+      <ChamberContext.Provider value={control}>{children}</ChamberContext.Provider>
+    </SeanceContext.Provider>
+  );
 }
 
 /** The "Hold a séance" control wired to the shared hook (Actions slot). */
 export function SeanceButton() {
   const { state, start, again } = useSeanceContext();
-  // Running: the ritual or the reveal. Once a result or a fallback is showing
-  // the control is enabled again and offers another séance.
+  const { triggerRef, setReopened } = useChamberControl();
   const busy = state.phase === "ritual" || state.phase === "revealing";
   const done =
-    state.phase === "settled" ||
-    state.phase === "veil" ||
-    state.phase === "weak" ||
-    state.phase === "silent";
-  return <SeanceControl busy={busy} again={done} onActivate={done ? again : start} />;
-}
-
-/* ---- Scrolling ------------------------------------------------------------ */
-
-/** The fixed site header's height in px (`--site-header-h`), or 0 when unknown. */
-function siteHeaderPx(): number {
-  try {
-    const root = document.documentElement;
-    const raw = getComputedStyle(root).getPropertyValue("--site-header-h").trim();
-    const m = /^(\d*\.?\d+)(rem|px)$/.exec(raw);
-    if (!m) return 0;
-    const n = parseFloat(m[1]);
-    if (m[2] === "px") return n;
-    return n * (parseFloat(getComputedStyle(root).fontSize) || 16);
-  } catch {
-    return 0;
-  }
-}
-
-/** Scrolls an element's top into view (the target's scroll-margin clears the header). */
-function scrollToStart(el: HTMLElement | null, reduced: boolean): void {
-  if (!el || typeof el.scrollIntoView !== "function") return;
-  el.scrollIntoView({ block: "start", behavior: reduced ? "auto" : "smooth" });
+    state.phase === "settled" || state.phase === "veil" || state.phase === "weak" || state.phase === "silent";
+  return (
+    <SeanceControl
+      ref={triggerRef}
+      busy={busy}
+      again={done}
+      onActivate={() => {
+        setReopened(false);
+        if (done) again();
+        else start();
+      }}
+    />
+  );
 }
 
 /* ---- Region --------------------------------------------------------------- */
@@ -137,64 +121,14 @@ export interface SeanceRegionProps {
   state: string;
   decayLevel?: number | null;
   reduced: boolean;
+  /** Real facts for the smoke lines while the spirit gathers (optional). */
+  facts?: RitualClueFacts | null;
+  /** "Now" for those facts (the page's render time). */
+  renderedAt?: string;
   /** Fires true when the ritual starts and false when it ends. */
   onRitualChange?: (active: boolean) => void;
   /** Filled with the Escape claim function while mounted. */
   escapeClaimRef?: MutableRefObject<(() => boolean) | null>;
-}
-
-/**
- * Sticky zero-height layer so the ritual covers the dialog's visible area
- * (the dialog is the scroll container). Height is measured once at start.
- */
-function RitualLayer({
-  children,
-  onLaidOut,
-}: {
-  children: ReactNode;
-  /** Called one frame after the layer mounts and its height is laid out. */
-  onLaidOut?: (el: HTMLElement) => void;
-}) {
-  const wrapRef = useRef<HTMLDivElement | null>(null);
-  const [height, setHeight] = useState<number | null>(null);
-  const laidOutRef = useRef(onLaidOut);
-  useEffect(() => {
-    laidOutRef.current = onLaidOut;
-  });
-
-  // Stable ref callback: schedules the callback after the layout commits.
-  const setWrap = useCallback((node: HTMLDivElement | null) => {
-    wrapRef.current = node;
-    if (!node) return undefined;
-    const id = requestAnimationFrame(() => laidOutRef.current?.(node));
-    return () => cancelAnimationFrame(id);
-  }, []);
-
-  useLayoutEffect(() => {
-    const dialog = wrapRef.current?.closest('[role="dialog"]');
-    // The fixed site header covers the top of the viewport, so the ritual
-    // fills the visible area below it (the layer is scrolled to start there).
-    setHeight(
-      dialog instanceof HTMLElement
-        ? Math.max(0, dialog.clientHeight - siteHeaderPx())
-        : 0,
-    );
-  }, []);
-
-  return (
-    <div
-      ref={setWrap}
-      data-ritual-layer
-      className="ritual-layer seance-scroll-target pointer-events-auto sticky z-10 h-0"
-    >
-      <div
-        className="ritual-box absolute inset-x-0 top-0"
-        style={{ height: height ? `${height}px` : "100%" }}
-      >
-        {children}
-      </div>
-    </div>
-  );
 }
 
 export function SeanceRegion({
@@ -203,48 +137,36 @@ export function SeanceRegion({
   state: creatureState,
   decayLevel,
   reduced,
+  facts,
+  renderedAt,
   onRitualChange,
   escapeClaimRef,
 }: SeanceRegionProps) {
-  const { state, retry, skip, settle } = useSeanceContext();
-  const { phase, result, attemptId } = state;
+  const { state, retry, skip, settle, close } = useSeanceContext();
+  const { triggerRef, dismissedFor, setDismissedFor, reopened, setReopened } = useChamberControl();
+  const { phase, attemptId, result } = state;
 
-  // The ritual builds on a fixed clock while the request is in flight; the
-  // exit (gutter or snuff) plays over the result as the ritual unmounts.
-  const stage = useRitualStage(phase === "ritual", attemptId, state.skipped);
-  const stageText = ritualStageText(stage, repo);
-  const exit = useRitualExit(phase, reduced);
+  const open = phase !== "idle" && dismissedFor !== attemptId;
+  const lines = useMemo(() => ritualLines(repo, facts, renderedAt), [repo, facts, renderedAt]);
 
-  // Scroll: the ritual into view when a séance starts, the transcript's top
-  // into view when the result reveals. Once per attempt; focus is not moved.
-  const scrolledFor = useRef({ ritual: 0, reveal: 0 });
+  const handleClose = useCallback(() => {
+    if (phase === "ritual") {
+      close();
+      return;
+    }
+    if (phase === "revealing") settle();
+    setDismissedFor(attemptId);
+    setReopened(false);
+  }, [phase, attemptId, close, settle, setDismissedFor, setReopened]);
 
-  const headingRef = useRef<HTMLHeadingElement | null>(null);
-  const [copy, setCopy] = useState({ attemptId: 0, message: "" });
-
-  // Latest values for the Escape claim.
-  const skipped = state.skipped;
-  const claimRef = useRef({ phase, skipped });
-  const actionsRef = useRef({ skip, settle });
+  // Escape claim for the panel.
+  const openRef = useRef(open);
   useEffect(() => {
-    claimRef.current = { phase, skipped };
-    actionsRef.current = { skip, settle };
-  }, [phase, skipped, skip, settle]);
-
+    openRef.current = open;
+  }, [open]);
   useEffect(() => {
     if (!escapeClaimRef) return undefined;
-    escapeClaimRef.current = () => {
-      const { phase: p, skipped: wasSkipped } = claimRef.current;
-      if (p === "ritual" && !wasSkipped) {
-        actionsRef.current.skip();
-        return true;
-      }
-      if (p === "revealing") {
-        actionsRef.current.settle();
-        return true;
-      }
-      return false;
-    };
+    escapeClaimRef.current = () => openRef.current;
     return () => {
       escapeClaimRef.current = null;
     };
@@ -263,140 +185,60 @@ export function SeanceRegion({
     };
   }, [ritualActive]);
 
-  // Move focus to the heading once per attempt: as results render (< 100 ms)
-  // or when the Silent_Fallback appears (< 500 ms). Scrolling is handled
-  // separately (smooth, or instant under reduced motion), so focus does not jump.
-  const focusedAttempt = useRef(0);
-  useEffect(() => {
-    if (phase !== "revealing" && phase !== "silent") return;
-    if (focusedAttempt.current === attemptId) return;
-    focusedAttempt.current = attemptId;
-    headingRef.current?.focus({ preventScroll: true });
-  }, [phase, attemptId]);
-
-  useEffect(() => {
-    if (phase !== "revealing" || scrolledFor.current.reveal === attemptId) return;
-    scrolledFor.current.reveal = attemptId;
-    scrollToStart(headingRef.current, reduced);
-  }, [phase, attemptId, reduced]);
-
-  // The copy status belongs to one attempt; a new attempt hides the old one.
-  const announceCopy = useCallback(
-    (message: string) => {
-      // Clear first so repeating the same message is announced again.
-      setCopy({ attemptId, message: "" });
-      requestAnimationFrame(() => setCopy({ attemptId, message }));
-    },
-    [attemptId],
-  );
-  const copyMessage = copy.attemptId === attemptId ? copy.message : "";
-
-  const hasContent =
-    phase === "revealing" ||
-    phase === "settled" ||
-    phase === "veil" ||
-    phase === "weak" ||
-    phase === "silent";
-  const showResult = (phase === "revealing" || phase === "settled") && result;
-  const settled = phase === "settled";
+  const summary = !open && phase === "settled" && result ? result : null;
+  const verdictCopy = summary ? VERDICT_COPY[summary.verdict] : null;
 
   return (
-    <>
-      {phase === "ritual" ? (
-        <RitualLayer
-          onLaidOut={(el) => {
-            if (scrolledFor.current.ritual === attemptId) return;
-            scrolledFor.current.ritual = attemptId;
-            scrollToStart(el, reduced);
-          }}
-        >
-          <Ritual
-            onSkip={skip}
+    <div data-seance-region="">
+      <AnimatePresence>
+        {open ? (
+          <SeanceChamber
+            key="chamber"
+            state={state}
+            owner={owner}
+            repo={repo}
+            creature={creatureState}
+            decayLevel={decayLevel}
             reduced={reduced}
-            repo={repo}
-            creature={creatureState}
-            decayLevel={decayLevel}
-            stage={stage}
-            skipped={state.skipped}
+            lines={lines}
+            instant={reopened}
+            triggerRef={triggerRef}
+            onClose={handleClose}
+            onSkip={skip}
+            onSettle={settle}
+            onRetry={retry}
           />
-        </RitualLayer>
-      ) : null}
-
-      {exit ? (
-        <RitualLayer>
-          <RitualExit
-            kind={exit}
-            stage={stage}
-            repo={repo}
-            creature={creatureState}
-            decayLevel={decayLevel}
-          />
-        </RitualLayer>
-      ) : null}
-
-      <div aria-live="polite" data-seance-region="">
-        {/* Announced once per stage (the text only changes when the stage does). */}
-        {phase === "ritual" && stageText ? (
-          <p data-seance-stage="" className="sr-only">
-            {stageText}
-          </p>
         ) : null}
+      </AnimatePresence>
 
-        {hasContent ? (
-          <h3
-            ref={headingRef}
-            tabIndex={-1}
-            className="seance-scroll-target m-0 mb-2 font-heading text-[13px] uppercase tracking-[2px] text-moon-300"
+      {summary && verdictCopy ? (
+        <section className="sp-summary ui-surface" aria-label="Last séance" data-tone={verdictCopy.tone}>
+          <p className="sp-eyebrow">Last séance</p>
+          <p className="sp-verdict">
+            <VerdictGlyph verdict={summary.verdict} size={20} />
+            <span>{verdictCopy.display}</span>
+          </p>
+          <p className="sp-reason">{summary.verdictReason}</p>
+          <button
+            type="button"
+            className="ui-btn"
+            onClick={() => {
+              setReopened(true);
+              setDismissedFor(0);
+            }}
           >
-            AI · from the facts above
-          </h3>
-        ) : null}
+            Read the transcript
+          </button>
+        </section>
+      ) : null}
 
-        {showResult ? (
-          <>
-            <SpiritTranscript
-              key={`${repo}:${result.voice}`}
-              voice={result.voice}
-              repoName={repo}
-              state={creatureState}
-              decayLevel={decayLevel ?? undefined}
-              reduced={reduced}
-              onSettled={settle}
-              forceSettled={settled}
-            />
-            <div
-              className={settled ? undefined : "sr-only"}
-              data-cause-wrap=""
-              data-hidden={settled ? "false" : "true"}
-            >
-              <CauseOfDeath
-                causeOfDeath={result.causeOfDeath}
-                heading={causeHeading(creatureState)}
-              />
-            </div>
-            <LedgerList items={result.unfinishedBusiness} settled={settled} />
-            <VerdictCard result={result} />
-            <KiroSlot
-              result={result}
-              facts={{ owner, repo, state: creatureState }}
-              onAnnounce={announceCopy}
-            />
-            {settled ? (
-              <CopyTranscriptButton result={result} onAnnounce={announceCopy} />
-            ) : null}
-          </>
-        ) : null}
-
-        {phase === "veil" ? <VeilState /> : null}
-        {phase === "weak" ? <WeakGhostState /> : null}
-        {phase === "silent" ? <SilentFallback onRetry={retry} /> : null}
-
-        {copyMessage ? (
-          <p data-seance-copy-status="" className="sr-only">
-            {copyMessage}
-          </p>
-        ) : null}
-      </div>
-    </>
+      {!open && (phase === "veil" || phase === "weak" || phase === "silent") ? (
+        <p className="sp-quiet">
+          {phase === "silent"
+            ? "The spirits were silent. Hold another séance to try again."
+            : "The spirits are resting. Try again later."}
+        </p>
+      ) : null}
+    </div>
   );
 }

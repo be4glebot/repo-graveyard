@@ -6,8 +6,6 @@
  * no clock, and imports neither `server-only` nor the client-only override
  * store (`lib/overrides.ts`): it accepts a plain `Record<string, Override>` so
  * it stays dependency-free and shareable by both server and client code.
- *
- * Requirements: 8.1, 8.5, 8.9
  */
 
 import {
@@ -21,7 +19,7 @@ import {
 /**
  * The five lifecycle states in display order. Groups are rendered in this
  * order; `decayLevel` is non-null only for the ghost and zombie states
- * (Requirement 8.1, 8.5).
+ *.
  */
 export const STATE_ORDER: LifecycleState[] = [
   "ghost",
@@ -31,10 +29,10 @@ export const STATE_ORDER: LifecycleState[] = [
   "coffin",
 ];
 
-/** The notice shown when the owner has more than 300 repositories (Req 8.9). */
+/** The notice shown when the owner has more than 300 repositories. */
 export const TRUNCATION_NOTICE = "showing the 300 most recently pushed.";
 
-/** A single repository row ready for display (Requirement 8.5). */
+/** A single repository row ready for display. */
 export interface GraveyardRow {
   name: string;
   url: string;
@@ -46,9 +44,9 @@ export interface GraveyardRow {
 
 /**
  * Builds a display row for each repository. The override for a repo is looked
- * up by `repo.name` (the override map key, Req 6.2); a repo with no entry is
+ * up by `repo.name`; a repo with no entry is
  * classified with no override. The emitted row carries only the view-relevant
- * fields of the classification (Requirement 8.5).
+ * fields of the classification.
  *
  * `now` is an explicit ISO 8601 parameter threaded through to `classify`; the
  * system clock is never read here. Input order is preserved in the output.
@@ -74,7 +72,7 @@ export function buildRows(
 /**
  * Groups rows by lifecycle state. Every state key is present (possibly with an
  * empty array), and the input order (pushed-at descending, as produced by the
- * loader) is preserved within each group (Requirement 8.1).
+ * loader) is preserved within each group.
  */
 export function groupByState(
   rows: GraveyardRow[],
@@ -94,7 +92,7 @@ export function groupByState(
 
 /**
  * Returns the truncation notice when the loaded data was capped at the 300-repo
- * limit, otherwise `null` (Requirement 8.9).
+ * limit, otherwise `null`.
  */
 export function truncationNotice(data: { truncated: boolean }): string | null {
   return data.truncated ? TRUNCATION_NOTICE : null;

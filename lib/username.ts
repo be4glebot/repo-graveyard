@@ -4,8 +4,6 @@
  * This module is shared by the loader (`lib/graveyard-loader.ts`), the
  * graveyard page, and the landing form, so it must stay dependency-free: no
  * I/O, no `server-only` import, no React.
- *
- * Requirements: 1.4, 8.8, 9.1, 9.5
  */
 
 /** Maximum GitHub username length. */
@@ -50,8 +48,6 @@ export type UsernameCheck =
 /**
  * Validates raw form input: trims first, then checks emptiness, then
  * `isValidUsername`. On success returns the trimmed username.
- *
- * Requirements: 2.2, 2.3, 2.4
  */
 export function validateUsernameInput(raw: string): UsernameCheck {
   const username = raw.trim();

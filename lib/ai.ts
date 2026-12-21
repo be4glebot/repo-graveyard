@@ -1,7 +1,7 @@
 /**
  * Séance prompt builder. Pure; no I/O.
  *
- * System text follows .kiro/steering/voice.md. Untrusted_Text (README, commit
+ * System text follows the voice guide in docs/VOICE.md. Untrusted_Text (README, commit
  * messages, free-text repo fields, the owner name) appears only inside the
  * three delimited evidence blocks of the user message.
  */
@@ -23,7 +23,7 @@ import type { RuleFailure } from "./seance-schema";
 
 export { CLOSE_MARKER, OPEN_MARKER, MEMORY_FADED_SENTENCE };
 
-/** Per-call limits passed to the LLM client (Requirement 4.15). */
+/** Per-call limits passed to the LLM client. */
 export const MAX_OUTPUT_TOKENS = 1500;
 export const LLM_TIMEOUT_MS = 8000;
 

@@ -5,8 +5,6 @@
  * "unfinished" signals and decide whether the repo looks finished. This module
  * performs no I/O and holds no magic numbers: every threshold and keyword list
  * is read from `LIFECYCLE_CONFIG` in `lib/lifecycle.ts`.
- *
- * Requirements: 5.1, 5.2, 5.3, 5.4
  */
 
 import { LIFECYCLE_CONFIG, type RepoFacts } from "./lifecycle";

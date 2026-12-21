@@ -4,9 +4,9 @@
  * Route: `/g/[username]/[repo]`. This is the same live graveyard scene as
  * `/g/[username]`, with one addition: the trailing `[repo]` path segment is
  * forwarded to `SceneView` as `initialRepo` so the matching creature is
- * pre-selected on first paint (Req 1.2). The matching is case-insensitive and
+ * pre-selected on first paint. The matching is case-insensitive and
  * lives entirely in `SceneView`/`selectInitialCreature`; a segment that matches
- * no repository simply leaves nothing selected (Req 1.3), so this page performs
+ * no repository simply leaves nothing selected, so this page performs
  * no validation of its own — it just forwards the decoded segment.
  *
  * It mirrors the base route's structure exactly: a `<Suspense>`-wrapped async
@@ -17,18 +17,19 @@
  * is threaded through so the client's first paint classifies against the same
  * instant and hydration stays stable.
  *
- * On a failed load we render `SceneErrorState` keyed by `result.error.kind`.
+ * On a failed load we render `SceneErrorState` keyed by `result.error.kind`
+ * (not-found, invalid-username, rate-limited, server-error or network).
  * For a known rate-limit reset we derive `resetInMinutes` as the whole minutes
  * from `renderedAt` to `error.resetAt`; when the reset time is unknown the prop
  * is omitted and the error panel drops the countdown clause.
- *
- * Requirements: 1.2, 1.3
  */
 
 import { Suspense } from "react";
 import { connection } from "next/server";
 
 import SceneView from "@/components/scene/SceneView";
+import { ThemeProvider } from "@/components/scene/ThemeProvider";
+import { parseLightsParam } from "@/lib/share-links";
 import SceneErrorState from "@/components/scene/SceneErrorState";
 import { loadGraveyard } from "@/lib/graveyard-loader";
 import { buildRows } from "@/lib/graveyard-view";
@@ -67,11 +68,13 @@ async function GraveyardRepoContent({
   const { username, repo } = await params;
 
   // Read `?at=` only here, during the initial server render; after hydration
-  // SceneView owns the view and this value is never read again (Req 10.4). When
+  // SceneView owns the view and this value is never read again. When
   // a valid `at` is present it takes precedence over the deep-linked repo
-  // place (Req 11.2), which SceneView resolves.
-  const { at: atParam } = await searchParams;
+  // place, which SceneView resolves.
+  const { at: atParam, lights } = await searchParams;
   const at = Array.isArray(atParam) ? atParam[0] : atParam;
+  // Scenes open at night; `?lights=on` opens them in daylight (no cutscene).
+  const initialTheme = parseLightsParam(lights);
 
   // Capture the render instant exactly once, after awaiting params so the read
   // sits in the dynamic request scope. `connection()` opts this subtree into
@@ -88,23 +91,29 @@ async function GraveyardRepoContent({
       error.kind === "rate-limited"
         ? resetInMinutes(error.resetAt, renderedAt)
         : undefined;
-    return <SceneErrorState kind={error.kind} resetInMinutes={resetMinutes} />;
+    return (
+      <ThemeProvider initialTheme={initialTheme}>
+        <SceneErrorState kind={error.kind} resetInMinutes={resetMinutes} />
+      </ThemeProvider>
+    );
   }
 
   const { repos, truncated } = result.value;
   const rows = buildRows(repos, {}, renderedAt);
 
   return (
-    <SceneView
-      rows={rows}
-      repos={repos}
-      truncated={truncated}
-      username={username}
-      renderedAt={renderedAt}
-      mode="live"
-      initialRepo={repo}
-      at={at}
-    />
+    <ThemeProvider initialTheme={initialTheme}>
+      <SceneView
+        rows={rows}
+        repos={repos}
+        truncated={truncated}
+        username={username}
+        renderedAt={renderedAt}
+        mode="live"
+        initialRepo={repo}
+        at={at}
+      />
+    </ThemeProvider>
   );
 }
 

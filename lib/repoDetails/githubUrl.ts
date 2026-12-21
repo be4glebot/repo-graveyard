@@ -1,5 +1,5 @@
 /**
- * Builds the canonical GitHub URL for a repository (Req 9.1, 11.6, 11.8).
+ * Builds the canonical GitHub URL for a repository.
  *
  * The origin is a literal constant prefix and each segment is percent-encoded,
  * so no input can change the scheme or escape the github.com origin.

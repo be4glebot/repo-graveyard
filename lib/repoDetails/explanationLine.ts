@@ -1,5 +1,5 @@
 /**
- * Explanation_Line (Requirements 6.3, 11.5, 11.8).
+ * Explanation_Line.
  *
  * One plain-English sentence stating the real reason a repo is its creature.
  * Derived only from the classification result plus the same facts/predicates

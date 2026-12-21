@@ -13,8 +13,6 @@
  *
  * The heading forwards its ref so the parent can call `.focus()` without
  * reaching into the DOM.
- *
- * Requirements: 5.1 (heading of the place view), 9.3/13.5 (focus target on arrival)
  */
 
 import { forwardRef } from "react";
@@ -39,17 +37,16 @@ const PlaceHeading = forwardRef<HTMLDivElement, PlaceHeadingProps>(
         tabIndex={-1}
         data-testid="place-heading"
         className={[
-          "day-chrome-plate day-place-heading text-center outline-none",
-          "focus-visible:ring-2 focus-visible:ring-candle-400",
+          "day-place-heading text-center outline-none",
         ].join(" ")}
       >
         <h1
-          className="m-0 font-heading text-3xl font-bold uppercase tracking-[5px] text-scene-fg"
-          style={{ textShadow: "0 1px 6px var(--color-night-sky)" }}
+          className="m-0 font-heading text-[2rem] font-semibold uppercase tracking-[0.14em] text-bone"
+          style={{ textShadow: "0 2px 18px rgba(0, 0, 0, 0.9)" }}
         >
           {name}
         </h1>
-        <p className="m-0 mt-1 font-narrative text-lg italic text-scene-fg-muted">
+        <p className="m-0 mt-1 font-narrative text-lg italic text-ash" style={{ textShadow: "0 1px 12px rgba(0, 0, 0, 0.9)" }}>
           {copy}
         </p>
       </div>

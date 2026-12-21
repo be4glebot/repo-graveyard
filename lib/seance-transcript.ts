@@ -1,33 +1,38 @@
 import type { BusinessItem, SeanceResult, Verdict } from "./seance-schema";
 
 export interface VerdictCopy {
-  /** Verdict printed in words on the card (never colour alone). */
+  /** Verdict in words (transcript and screen readers; never colour alone). */
   word: string;
+  /** The large word that lands in the chamber. */
+  display: string;
   headline: string;
-  /** Value of `data-treatment` on the VerdictCard. */
-  treatment: "cold-light" | "candlelit" | "crimson-chains";
-  /** Colour token name from app/globals.css (without the `--color-` prefix). */
-  accentToken: "ghost-300" | "candle-400" | "crimson-200";
+  /** Colour role from app/styles/tokens.css. */
+  tone: "candle" | "bone" | "blood";
+  /** How the candles answer the verdict. */
+  candles: "flare" | "low" | "gutter";
 }
 
 export const VERDICT_COPY: Record<Verdict, VerdictCopy> = {
   revive: {
     word: "Revive",
+    display: "Revive",
     headline: "It wants to live.",
-    treatment: "cold-light",
-    accentToken: "ghost-300",
+    tone: "candle",
+    candles: "flare",
   },
   finish: {
-    word: "Finish",
+    word: "Lay to rest",
+    display: "Lay to rest",
     headline: "Laid to rest with honour.",
-    treatment: "candlelit",
-    accentToken: "candle-400",
+    tone: "bone",
+    candles: "low",
   },
   seal: {
     word: "Seal",
-    headline: "Sealed away. Letting go is a decision too.",
-    treatment: "crimson-chains",
-    accentToken: "crimson-200",
+    display: "Seal",
+    headline: "Letting go is a decision too.",
+    tone: "blood",
+    candles: "gutter",
   },
 };
 
